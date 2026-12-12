@@ -37,7 +37,20 @@
 <button data-tab="character" onclick="openPanel('character')"><span>♙</span>Герой</button><button data-tab="inventory" onclick="openPanel('inventory')"><span>▣</span>Сумка</button><button data-tab="shop" onclick="openPanel('shop')"><span>♜</span>Магазин</button><button data-tab="quests" onclick="openPanel('quests')"><span>☷</span>Квесты</button><button data-tab="map" onclick="openPanel('map')"><span>⌖</span>Карта</button></div>
 <div class="actions"><button class="act" onclick="usePotion()" title="Зелье">✚</button><button class="act" onclick="castSpell()" title="Импульс">✧</button><button class="act big" onclick="attack()" title="Атака">⚔</button></div></div>
 <div id="stick"><div id="knob"></div></div><div id="mobileHint">Двигайся джойстиком · коснись мира, чтобы повернуть камеру</div>
-<div id="panel"><div class="panelhead"><h2 id="panelTitle">Герой</h2><button class="close" onclick="closePanel()">Закрыть ✕</button></div><div class="panelbody" id="panelBody"></div></div><div id="toast"></div><div id="modelStatus" role="status" aria-live="polite">Загрузка модели героини…</div>
+<div id="panel"><div class="panelhead"><h2 id="panelTitle">Герой</h2><button class="close" onclick="closePanel()">Закрыть ✕</button></div><div class="panelbody" id="panelBody"></div></div><div id="toast"></div><div id="modelStatus" role="status" aria-live="polite">Проверка обновления игры…</div>
+<script>
+(function(){
+  var status=document.getElementById('modelStatus');
+  status.textContent='Новая версия страницы загружена · проверка 3D…';
+  window.__echoBootTimer=setTimeout(function(){
+    if(!window.__echoGameStarted){
+      status.style.display='block';
+      status.style.borderColor='#e58b8b';
+      status.textContent='Страница обновлена, но 3D-модуль не запустился. Нужна проверка браузера или публикации.';
+    }
+  },12000);
+})();
+</script>
 <script type="module">
 const status = document.querySelector('#modelStatus');
 window.addEventListener('error', event => {
@@ -60,7 +73,7 @@ try {
   throw error;
 }
 const mount=document.querySelector('#game');const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab3bb);scene.fog=new THREE.FogExp2(0x9ab3bb,.012);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);window.__echoGameStarted=true;clearTimeout(window.__echoBootTimer);document.querySelector("#modelStatus").textContent="3D-сцена запущена";
 scene.add(new THREE.HemisphereLight(0xc9e8ff,0x40513a,2.1));const sun=new THREE.DirectionalLight(0xffe0b0,3.0);sun.position.set(-24,36,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 function makeNoiseTexture(base,spots,count=900){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);for(let i=0;i<count;i++){const r=1+Math.random()*5;x.globalAlpha=.08+Math.random()*.16;x.fillStyle=spots[i%spots.length];x.beginPath();x.arc(Math.random()*512,Math.random()*512,r,0,Math.PI*2);x.fill()}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}const grassTex=makeNoiseTexture('#536d50',['#8b9b61','#263e35','#b1a66b','#385344'],1800);grassTex.repeat.set(18,18);const grass=new THREE.MeshStandardMaterial({color:0xffffff,map:grassTex,roughness:1});const stone=mat(0x626b70),bark=mat(0x49392f),leaf=mat(0x294c43),leaf2=mat(0x47634a),gold=mat(0xe4bd67,.32,.55),cloth=mat(0x31516a),skin=mat(0xd7a982),dark=mat(0x172333),crystal= new THREE.MeshStandardMaterial({color:0x72e8ff,emissive:0x1a9fcb,emissiveIntensity:2,roughness:.2});
