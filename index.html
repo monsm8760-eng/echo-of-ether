@@ -128,31 +128,61 @@ for(let i=0;i<7;i++){let a=i/7*Math.PI*2;let x=Math.cos(a)*10,z=Math.sin(a)*10;w
 worldMesh(new THREE.BoxGeometry(7,.5,5),stone,0,.25,0);
 // Hero group
 const hero=new THREE.Group();scene.add(hero);hero.position.set(0,terrainHeight(0,13)+.015,13);
-// Self-contained stylized heroine: no remote model or external asset dependency.
+// Self-contained upgraded fantasy heroine. No external model request.
 const character=new THREE.Group();hero.add(character);
-const matHair=mat(0x30252b),matHairHi=mat(0x62404a),matCloth=mat(0x263f5a),matSkirt=mat(0x7d3e58),matLeather=mat(0x49332b),matGold=mat(0xd7b66c,.45,.35),matSkin=skin;
+const matHair=mat(0x211c2b),matHairHi=mat(0x51405e),matCloth=mat(0x263c58),matClothHi=mat(0x496b88),matSkirt=mat(0x70405f),matLeather=mat(0x382b2b),matGold=mat(0xd8b66d,.42,.3),matSkin=skin,matGem=mat(0x6ad9e8,.2,.4);
 function childMesh(parent,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const torso=new THREE.Group();torso.position.y=1.05;character.add(torso);
-childMesh(torso,new THREE.CapsuleGeometry(.29,.55,5,10),matCloth,0,.12,0,1,.95,.72);
-childMesh(torso,new THREE.TorusGeometry(.29,.035,8,24),matGold,0,-.12,0).rotation.x=Math.PI/2;
-childMesh(torso,new THREE.BoxGeometry(.48,.1,.48),matLeather,0,-.2,0);
-childMesh(torso,new THREE.ConeGeometry(.43,.62,12),matSkirt,0,-.57,0,1,1,.82).rotation.x=Math.PI;
-childMesh(torso,new THREE.SphereGeometry(.105,12,10),matGold,.23,-.17,.08,.8,.8,.5);
+// Neck, fitted tunic and layered chest panels
+childMesh(torso,new THREE.CylinderGeometry(.085,.095,.2,12),matSkin,0,.53,0);
+childMesh(torso,new THREE.CapsuleGeometry(.285,.52,6,14),matCloth,0,.12,0,1,.98,.78);
+childMesh(torso,new THREE.SphereGeometry(.19,16,12),matClothHi,0,.31,.16,1,.72,.42);
+childMesh(torso,new THREE.BoxGeometry(.12,.38,.025),matGold,0,.13,.225);
+childMesh(torso,new THREE.SphereGeometry(.055,12,10),matGem,0,.27,.25);
+childMesh(torso,new THREE.TorusGeometry(.29,.025,8,28),matGold,0,-.12,0).rotation.x=Math.PI/2;
+// Waist belt and layered split overskirt
+childMesh(torso,new THREE.CylinderGeometry(.265,.29,.105,16),matLeather,0,-.23,0);
+childMesh(torso,new THREE.BoxGeometry(.13,.12,.045),matGold,0,-.23,.28);
+childMesh(torso,new THREE.ConeGeometry(.39,.66,16),matSkirt,0,-.62,0,1,1,.86).rotation.x=Math.PI;
+childMesh(torso,new THREE.ConeGeometry(.29,.54,12),matCloth,0,-.58,.04,1,1,.9).rotation.x=Math.PI;
+for(let side of [-1,1]){const panel=childMesh(torso,new THREE.BoxGeometry(.16,.53,.035),matClothHi,side*.22,-.61,.26,1,1,.5);panel.rotation.z=side*-.13;}
+// Head and shaped bob haircut
 const head=new THREE.Group();head.position.set(0,.82,0);torso.add(head);
-childMesh(head,new THREE.SphereGeometry(.255,20,16),matSkin,0,0,0, .86,1.08,.82);
-childMesh(head,new THREE.SphereGeometry(.28,18,12),matHair,0,.12,-.045,1.02,.72,.95);
-childMesh(head,new THREE.SphereGeometry(.12,12,10),matHairHi,-.19,-.08,-.015,.75,1.6,.8);
-childMesh(head,new THREE.SphereGeometry(.12,12,10),matHairHi,.19,-.08,-.015,.75,1.6,.8);
-childMesh(head,new THREE.SphereGeometry(.045,10,8),matSkin,0,-.045,.205,.8,.65,.5);
-childMesh(head,new THREE.SphereGeometry(.022,8,8),matHair,-.09,.025,.205,1,1,.5);
-childMesh(head,new THREE.SphereGeometry(.022,8,8),matHair,.09,.025,.205,1,1,.5);
+childMesh(head,new THREE.SphereGeometry(.245,24,18),matSkin,0,0,0,.88,1.08,.84);
+childMesh(head,new THREE.SphereGeometry(.275,22,16),matHair,0,.105,-.055,1.05,.82,1.02);
+childMesh(head,new THREE.SphereGeometry(.17,16,12),matHair,-.205,-.085,-.005,.68,1.28,.78);
+childMesh(head,new THREE.SphereGeometry(.17,16,12),matHair,.205,-.085,-.005,.68,1.28,.78);
+childMesh(head,new THREE.SphereGeometry(.14,16,12),matHairHi,0,.16,.13,1.18,.55,.42);
+for(let x of [-.09,.09]){childMesh(head,new THREE.SphereGeometry(.027,10,8),matHairHi,x,-.015,.207,.8,1.5,.5);childMesh(head,new THREE.SphereGeometry(.022,10,8),matHair,x,-.018,.226,1,1,.5);}
+for(let x of [-.09,.09]){childMesh(head,new THREE.SphereGeometry(.022,10,8),matHair,x,-.01,.207,1,1,.5);childMesh(head,new THREE.SphereGeometry(.014,8,8),matGold,x,-.01,.222,1,1,.5);}
 const limbMat=matSkin,bootMat=matLeather;
-function makeLeg(x){const hip=new THREE.Group();hip.position.set(x,-.05,0);character.add(hip);childMesh(hip,new THREE.CapsuleGeometry(.105,.32,4,8),matCloth,0,-.22,0);const knee=new THREE.Group();knee.position.y=-.43;hip.add(knee);childMesh(knee,new THREE.CapsuleGeometry(.075,.3,4,8),limbMat,0,-.18,0);childMesh(knee,new THREE.BoxGeometry(.2,.13,.34),bootMat,0,-.37,.09);childMesh(knee,new THREE.BoxGeometry(.205,.035,.28),matGold,0,-.29,.1);return hip}
+function makeLeg(x){
+ const hip=new THREE.Group();hip.position.set(x,-.05,0);character.add(hip);
+ childMesh(hip,new THREE.CapsuleGeometry(.105,.32,5,10),matCloth,0,-.22,0);
+ const knee=new THREE.Group();knee.position.y=-.43;hip.add(knee);
+ childMesh(knee,new THREE.CapsuleGeometry(.075,.29,5,10),matClothHi,0,-.17,0);
+ childMesh(knee,new THREE.CylinderGeometry(.105,.11,.13,12),matLeather,0,-.34,0);
+ childMesh(knee,new THREE.CapsuleGeometry(.09,.2,4,10),bootMat,0,-.48,.055,1,.78,1.35);
+ childMesh(knee,new THREE.BoxGeometry(.19,.045,.27),matGold,0,-.4,.09);
+ return hip;
+}
 const leftLegPivot=makeLeg(-.14),rightLegPivot=makeLeg(.14);
-function makeArm(x){const shoulder=new THREE.Group();shoulder.position.set(x,.34,0);torso.add(shoulder);childMesh(shoulder,new THREE.SphereGeometry(.12,12,10),matCloth,0,0,0);childMesh(shoulder,new THREE.CapsuleGeometry(.075,.29,4,8),matSkin,0,-.23,.015);const fore=new THREE.Group();fore.position.y=-.43;shoulder.add(fore);childMesh(fore,new THREE.CapsuleGeometry(.065,.27,4,8),matSkin,0,-.17,.015);childMesh(fore,new THREE.SphereGeometry(.075,10,8),matSkin,0,-.34,.04);return shoulder}
+function makeArm(x){
+ const shoulder=new THREE.Group();shoulder.position.set(x,.34,0);torso.add(shoulder);
+ childMesh(shoulder,new THREE.SphereGeometry(.135,14,12),matClothHi,0,0,0,1,1,.9);
+ childMesh(shoulder,new THREE.CapsuleGeometry(.075,.28,5,10),matCloth,0,-.22,.015);
+ const fore=new THREE.Group();fore.position.y=-.42;shoulder.add(fore);
+ childMesh(fore,new THREE.CapsuleGeometry(.065,.25,5,10),matSkin,0,-.16,.015);
+ childMesh(fore,new THREE.CylinderGeometry(.078,.073,.11,12),matGold,0,-.3,.02);
+ childMesh(fore,new THREE.SphereGeometry(.07,12,10),matSkin,0,-.34,.04);
+ return shoulder;
+}
 const leftArmPivot=makeArm(-.34),rightArmPivot=makeArm(.34);
-const cape=childMesh(torso,new THREE.ConeGeometry(.38,.95,10),matSkirt,0,-.47,-.28,1,1,.25);cape.rotation.x=-.12;
-childMesh(torso,new THREE.TorusGeometry(.31,.025,6,24),matGold,0,-.28,0).rotation.x=Math.PI/2;
+// Shoulder mantle and flowing cloth panels
+childMesh(torso,new THREE.SphereGeometry(.18,14,10),matSkirt,-.3,.32,-.02,1,.55,.8);
+childMesh(torso,new THREE.SphereGeometry(.18,14,10),matSkirt,.3,.32,-.02,1,.55,.8);
+const cape=childMesh(torso,new THREE.ConeGeometry(.4,.96,14),matSkirt,0,-.46,-.28,1,1,.3);cape.rotation.x=-.12;
+childMesh(torso,new THREE.TorusGeometry(.31,.022,6,28),matGold,0,-.28,0).rotation.x=Math.PI/2;
 const aura=new THREE.PointLight(0x68dfff,1.1,5);aura.position.set(0,1.5,0);character.add(aura);
 const modelStatus=document.querySelector('#modelStatus');modelStatus.textContent='Героиня готова · встроенная модель';modelStatus.style.borderColor='#79cbb0';setTimeout(()=>{modelStatus.style.display='none'},3200);
 let shards=[],collected=new Set(JSON.parse(localStorage.getItem('echoShards')||'[]'));let goldCount=+(localStorage.getItem('echoGold')||240);let defeated=localStorage.getItem('echoBoss')==='1';let inventory=JSON.parse(localStorage.getItem('echoInventory')||'["Зелье жизни"]');let skillLevels=JSON.parse(localStorage.getItem('echoSkills')||'{"blade":0,"pulse":0}');let skillPoints=+(localStorage.getItem('echoSkillPoints')||3);let heroHP=+(localStorage.getItem('echoHP')||500);let heroMP=+(localStorage.getItem('echoMP')||260);let inventoryFilter='all';
