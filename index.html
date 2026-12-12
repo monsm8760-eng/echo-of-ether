@@ -86,7 +86,7 @@ let cape=part(new THREE.ConeGeometry(.48,1.15,8),skirt,0,1.08,-.38,1,.9,.22);cap
 const aura=new THREE.PointLight(0x68dfff,2,7);aura.position.set(0,1.4,0);hero.add(aura);
  // CC0 rigged heroine model: CrownedPrincess (Gobkit), with Idle/Walk/Run clips.
  let heroMixer=null,activeHeroAction='';
- const heroActions={};
+ const heroActions={};let heroModel=null,heroModelBaseY=0;
  function playHeroAction(name,fade=.18){
    if(!heroMixer||!heroActions[name]||activeHeroAction===name)return;
    const next=heroActions[name];
@@ -95,21 +95,26 @@ const aura=new THREE.PointLight(0x68dfff,2,7);aura.position.set(0,1.4,0);hero.ad
    activeHeroAction=name;
  }
  const heroLoader=new GLTFLoader();
- heroLoader.load('https://gobkit.com/freebies/human013/CrownedPrincess.glb',gltf=>{
+ heroLoader.load('https://cdn.mint.gg/owned-artifacts/66e2c9b3078ec18a6d13e050da17e2ae2d26496ead6a54cd25b0e6bf119a56bc',gltf=>{
    const model=gltf.scene;
    const bounds=new THREE.Box3().setFromObject(model);
    const size=bounds.getSize(new THREE.Vector3());
    const center=bounds.getCenter(new THREE.Vector3());
    const scale=2.05/Math.max(size.y,.001);
    model.scale.setScalar(scale);
-   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+   heroModelBaseY=-bounds.min.y*scale;
+   model.position.set(-center.x*scale,heroModelBaseY,-center.z*scale);
    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
    legacyHeroParts.forEach(o=>o.visible=false);
    hero.add(model);
-   heroMixer=new THREE.AnimationMixer(model);
-   gltf.animations.forEach(clip=>{heroActions[clip.name.toLowerCase()]=heroMixer.clipAction(clip)});
-   playHeroAction('idle',0);
- },undefined,error=>console.warn('Hero model unavailable; procedural fallback remains active.',error));
+   heroModel=model;
+   if(gltf.animations.length){
+     heroMixer=new THREE.AnimationMixer(model);
+     gltf.animations.forEach(clip=>{heroActions[clip.name.toLowerCase()]=heroMixer.clipAction(clip)});
+     playHeroAction('idle',0);
+   }
+   console.info('Realistic heroine GLB loaded',size.y,'m',gltf.animations.length,'animation clips');
+ },undefined,error=>console.warn('Realistic heroine GLB unavailable; procedural fallback remains active.',error));
 let shards=[],collected=new Set(JSON.parse(localStorage.getItem('echoShards')||'[]'));let goldCount=+(localStorage.getItem('echoGold')||240);let defeated=localStorage.getItem('echoBoss')==='1';let inventory=JSON.parse(localStorage.getItem('echoInventory')||'["Зелье жизни"]');let skillLevels=JSON.parse(localStorage.getItem('echoSkills')||'{"blade":0,"pulse":0}');let skillPoints=+(localStorage.getItem('echoSkillPoints')||3);let heroHP=+(localStorage.getItem('echoHP')||500);let heroMP=+(localStorage.getItem('echoMP')||260);let inventoryFilter='all';
 const shardPositions=[[-8,1,1],[9,1,-7],[2,1,-18]];
 shardPositions.forEach((v,i)=>{let g=new THREE.Group();g.position.set(v[0],v[1],v[2]);let c=new THREE.Mesh(new THREE.OctahedronGeometry(.55),crystal);c.rotation.z=.2;g.add(c);let ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,6,24),gold);ring.rotation.x=Math.PI/2;g.add(ring);scene.add(g);g.userData.id=i;g.visible=!collected.has(i);shards.push(g)});
@@ -140,7 +145,7 @@ function setStick(e){e.preventDefault();let r=stick.getBoundingClientRect(),cx=r
 function resetStick(){dragging=false;move={x:0,z:0};knob.style.left='34px';knob.style.top='34px'}stick.addEventListener('pointerdown',e=>{e.preventDefault();dragging=true;stick.setPointerCapture(e.pointerId);setStick(e)});stick.addEventListener('pointermove',e=>{if(dragging)setStick(e)});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);stick.addEventListener('lostpointercapture',resetStick);
 let touchStart=null;renderer.domElement.addEventListener('pointerdown',e=>{touchStart={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',e=>{if(touchStart&&Math.hypot(e.clientX-touchStart.x,e.clientY-touchStart.y)>18){cameraAngle+=(e.clientX-touchStart.x)*.006}touchStart=null});
 let cameraAngle=0;function animate(t){requestAnimationFrame(animate);let dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
-let forward=new THREE.Vector3(-Math.sin(cameraAngle),0,-Math.cos(cameraAngle));let right=new THREE.Vector3(-forward.z,0,forward.x);let dir=forward.multiplyScalar(-move.z).add(right.multiplyScalar(move.x));if(dir.length()>1)dir.normalize();hero.position.addScaledVector(dir,dt*7);hero.position.x=THREE.MathUtils.clamp(hero.position.x,-78,78);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-78,78);hero.position.y=terrainHeight(hero.position.x,hero.position.z)+.015+(dir.length()>.02?Math.abs(Math.sin(t*.012))*.02:0);const moving=dir.length()>.02;if(heroMixer){const desired=moving?'walk':'idle';if(activeHeroAction!==desired)playHeroAction(desired,.18);heroMixer.update(dt)}const walk=moving?Math.sin(t*.012)*.48:0;leftLegPivot.rotation.x=walk;rightLegPivot.rotation.x=-walk;if(moving){hero.rotation.y=Math.atan2(dir.x,dir.z)}
+let forward=new THREE.Vector3(-Math.sin(cameraAngle),0,-Math.cos(cameraAngle));let right=new THREE.Vector3(-forward.z,0,forward.x);let dir=forward.multiplyScalar(-move.z).add(right.multiplyScalar(move.x));if(dir.length()>1)dir.normalize();hero.position.addScaledVector(dir,dt*7);hero.position.x=THREE.MathUtils.clamp(hero.position.x,-78,78);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-78,78);hero.position.y=terrainHeight(hero.position.x,hero.position.z)+.015+(dir.length()>.02?Math.abs(Math.sin(t*.012))*.02:0);const moving=dir.length()>.02;if(heroMixer){const desired=moving?'walk':'idle';if(activeHeroAction!==desired)playHeroAction(desired,.18);heroMixer.update(dt)}if(heroModel&&!heroMixer){heroModel.position.y=heroModelBaseY+(moving?Math.abs(Math.sin(t*.012))*.035:Math.sin(t*.0018)*.008);heroModel.rotation.z=moving?Math.sin(t*.012)*.018:0}const walk=moving?Math.sin(t*.012)*.48:0;leftLegPivot.rotation.x=walk;rightLegPivot.rotation.x=-walk;if(moving){hero.rotation.y=Math.atan2(dir.x,dir.z)}
 camera.position.lerp(new THREE.Vector3(hero.position.x+Math.sin(cameraAngle)*10,hero.position.y+6.3,hero.position.z+Math.cos(cameraAngle)*10),.07);camera.lookAt(hero.position.x,hero.position.y+1.1,hero.position.z);
 shards.forEach(s=>{if(!s.visible)return;s.rotation.y+=dt*1.1;s.position.y=1+Math.sin(t*.002+s.userData.id)*.2;if(hero.position.distanceTo(s.position)<2.2){s.visible=false;collected.add(s.userData.id);goldCount+=30;toast('Эфирный осколок найден · +30 ✦');save()}});
 if(!defeated&&enemy.visible){enemy.rotation.y=Math.sin(t*.0006)*.18;if(collected.size===3&&hero.position.distanceTo(enemy.position)<13){enemy.position.x+=Math.sin(t*.001)*dt*.3}}
