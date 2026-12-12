@@ -26,7 +26,7 @@
 .panelbody{padding:13px;overflow:auto;height:calc(100% - 58px)}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button,.filter{border:1px solid #aeb8c733;background:#172338;color:#d9e0ea;border-radius:8px;padding:7px 10px;font-size:10px}.tabs button.sel{border-color:#d6b66e;color:#ffe4a3;background:#51432e}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.item{background:linear-gradient(145deg,#1d2b41,#121d2e);border:1px solid #b9c5d122;border-radius:11px;padding:9px;min-height:102px;position:relative}.item .ico{font-size:26px}.item b{display:block;font-size:10px;margin:5px 0 3px}.item small{font-size:9px;color:#aab8ca}.item button{margin-top:7px;width:100%;border:1px solid #c8a95d88;background:#493c2b;color:#ffe7b0;border-radius:7px;padding:6px;font-size:9px}
 .statrow{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff12;padding:9px 2px;font-size:11px}.statrow span{color:#aab8ca}.heroCard{display:flex;gap:12px;align-items:center;background:#18263a;border:1px solid #d2bd8055;border-radius:12px;padding:12px;margin-bottom:12px}.heroIcon{font-size:42px}.heroCard h3{font:600 15px Cinzel;margin:0 0 4px;color:#f1d79b}.heroCard p{font-size:10px;color:#b8c5d5;margin:0}
-#toast{position:absolute;top:72px;left:50%;transform:translateX(-50%);background:#121d2df2;border:1px solid #e1c47b88;border-radius:10px;padding:9px 14px;font-size:11px;color:#f6dfa4;display:none;pointer-events:none;white-space:nowrap}
+#modelStatus{position:absolute;z-index:80;top:54px;left:50%;transform:translateX(-50%);max-width:calc(100% - 28px);padding:7px 11px;border:1px solid #d6bd7a88;border-radius:9px;background:#101b2bef;color:#f5e2b3;font-size:10px;text-align:center;box-shadow:0 4px 14px #0008;pointer-events:none}#toast{position:absolute;top:72px;left:50%;transform:translateX(-50%);background:#121d2df2;border:1px solid #e1c47b88;border-radius:10px;padding:9px 14px;font-size:11px;color:#f6dfa4;display:none;pointer-events:none;white-space:nowrap}
 #mobileHint{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);font-size:9px;color:#e5e7eb99;text-shadow:0 2px 4px #000;pointer-events:none}
 @media(min-width:700px){#stick{display:block;left:24px;bottom:105px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}#panel{left:18%;right:18%;top:80px;bottom:85px}}
 </style></head>
@@ -38,7 +38,7 @@
 <button data-tab="character" onclick="openPanel('character')"><span>♙</span>Герой</button><button data-tab="inventory" onclick="openPanel('inventory')"><span>▣</span>Сумка</button><button data-tab="shop" onclick="openPanel('shop')"><span>♜</span>Магазин</button><button data-tab="quests" onclick="openPanel('quests')"><span>☷</span>Квесты</button><button data-tab="map" onclick="openPanel('map')"><span>⌖</span>Карта</button></div>
 <div class="actions"><button class="act" onclick="usePotion()" title="Зелье">✚</button><button class="act" onclick="castSpell()" title="Импульс">✧</button><button class="act big" onclick="attack()" title="Атака">⚔</button></div></div>
 <div id="stick"><div id="knob"></div></div><div id="mobileHint">Двигайся джойстиком · коснись мира, чтобы повернуть камеру</div>
-<div id="panel"><div class="panelhead"><h2 id="panelTitle">Герой</h2><button class="close" onclick="closePanel()">Закрыть ✕</button></div><div class="panelbody" id="panelBody"></div></div><div id="toast"></div>
+<div id="panel"><div class="panelhead"><h2 id="panelTitle">Герой</h2><button class="close" onclick="closePanel()">Закрыть ✕</button></div><div class="panelbody" id="panelBody"></div></div><div id="toast"></div><div id="modelStatus" role="status" aria-live="polite">Загрузка модели героини…</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
@@ -94,27 +94,46 @@ const aura=new THREE.PointLight(0x68dfff,2,7);aura.position.set(0,1.4,0);hero.ad
    if(activeHeroAction&&heroActions[activeHeroAction])heroActions[activeHeroAction].fadeOut(fade);
    activeHeroAction=name;
  }
- const heroLoader=new GLTFLoader();
- heroLoader.load('https://cdn.mint.gg/owned-artifacts/66e2c9b3078ec18a6d13e050da17e2ae2d26496ead6a54cd25b0e6bf119a56bc',gltf=>{
-   const model=gltf.scene;
-   const bounds=new THREE.Box3().setFromObject(model);
-   const size=bounds.getSize(new THREE.Vector3());
-   const center=bounds.getCenter(new THREE.Vector3());
-   const scale=2.05/Math.max(size.y,.001);
-   model.scale.setScalar(scale);
-   heroModelBaseY=-bounds.min.y*scale;
-   model.position.set(-center.x*scale,heroModelBaseY,-center.z*scale);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-   legacyHeroParts.forEach(o=>o.visible=false);
-   hero.add(model);
-   heroModel=model;
-   if(gltf.animations.length){
-     heroMixer=new THREE.AnimationMixer(model);
-     gltf.animations.forEach(clip=>{heroActions[clip.name.toLowerCase()]=heroMixer.clipAction(clip)});
-     playHeroAction('idle',0);
-   }
-   console.info('Realistic heroine GLB loaded',size.y,'m',gltf.animations.length,'animation clips');
- },undefined,error=>console.warn('Realistic heroine GLB unavailable; procedural fallback remains active.',error));
+ const modelStatus=document.querySelector('#modelStatus');
+const heroLoader=new GLTFLoader();
+const heroModelUrl='https://cdn.mint.gg/owned-artifacts/66e2c9b3078ec18a6d13e050da17e2ae2d26496ead6a54cd25b0e6bf119a56bc';
+modelStatus.textContent='Загружаю новую 3D-модель героини…';
+heroLoader.load(heroModelUrl,gltf=>{
+ try{
+  const model=gltf.scene;
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  const center=bounds.getCenter(new THREE.Vector3());
+  if(!Number.isFinite(size.y)||size.y<.1)throw new Error('У модели неверные размеры');
+  const scale=2.05/size.y;
+  model.scale.setScalar(scale);
+  heroModelBaseY=-bounds.min.y*scale;
+  model.position.set(-center.x*scale,heroModelBaseY,-center.z*scale);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  hero.add(model);
+  legacyHeroParts.forEach(o=>o.visible=false);
+  heroModel=model;
+  if(gltf.animations.length){
+   heroMixer=new THREE.AnimationMixer(model);
+   gltf.animations.forEach(clip=>{heroActions[clip.name.toLowerCase()]=heroMixer.clipAction(clip)});
+   const idle=Object.keys(heroActions).find(name=>name.includes('idle'));
+   if(idle)playHeroAction(idle,0);
+  }
+  modelStatus.textContent='Новая 3D-модель загружена';
+  console.info('Realistic heroine GLB loaded',size.y,'m',gltf.animations.length,'animation clips');
+  setTimeout(()=>{if(modelStatus.textContent==='Новая 3D-модель загружена')modelStatus.style.display='none'},3500);
+ }catch(error){
+  console.error('Hero model setup failed:',error);
+  modelStatus.textContent='Ошибка подготовки модели — включён резервный персонаж';
+  modelStatus.style.borderColor='#e28b83';
+ }
+},progress=>{
+ if(progress.total>0)modelStatus.textContent='Загрузка модели героини… '+Math.round(progress.loaded/progress.total*100)+'%';
+},error=>{
+ console.error('Hero model download failed:',error);
+ modelStatus.textContent='Модель не загрузилась. Пока показан резервный персонаж.';
+ modelStatus.style.borderColor='#e28b83';
+});
 let shards=[],collected=new Set(JSON.parse(localStorage.getItem('echoShards')||'[]'));let goldCount=+(localStorage.getItem('echoGold')||240);let defeated=localStorage.getItem('echoBoss')==='1';let inventory=JSON.parse(localStorage.getItem('echoInventory')||'["Зелье жизни"]');let skillLevels=JSON.parse(localStorage.getItem('echoSkills')||'{"blade":0,"pulse":0}');let skillPoints=+(localStorage.getItem('echoSkillPoints')||3);let heroHP=+(localStorage.getItem('echoHP')||500);let heroMP=+(localStorage.getItem('echoMP')||260);let inventoryFilter='all';
 const shardPositions=[[-8,1,1],[9,1,-7],[2,1,-18]];
 shardPositions.forEach((v,i)=>{let g=new THREE.Group();g.position.set(v[0],v[1],v[2]);let c=new THREE.Mesh(new THREE.OctahedronGeometry(.55),crystal);c.rotation.z=.2;g.add(c);let ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,6,24),gold);ring.rotation.x=Math.PI/2;g.add(ring);scene.add(g);g.userData.id=i;g.visible=!collected.has(i);shards.push(g)});
