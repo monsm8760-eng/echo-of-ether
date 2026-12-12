@@ -40,7 +40,33 @@
 <div id="stick"><div id="knob"></div></div><div id="mobileHint">Двигайся джойстиком · коснись мира, чтобы повернуть камеру</div>
 <div id="panel"><div class="panelhead"><h2 id="panelTitle">Герой</h2><button class="close" onclick="closePanel()">Закрыть ✕</button></div><div class="panelbody" id="panelBody"></div></div><div id="toast"></div><div id="modelStatus" role="status" aria-live="polite">Загрузка модели героини…</div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (firstError) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+  } catch (secondError) {
+    const status = document.querySelector('#modelStatus');
+    status.textContent = 'Не удалось загрузить 3D-движок. Проверь интернет и обнови страницу.';
+    status.style.borderColor = '#e58b8b';
+    console.error('Three.js CDN load failed', firstError, secondError);
+    throw secondError;
+  }
+}
+window.addEventListener('error', event => {
+  const status = document.querySelector('#modelStatus');
+  status.style.display = 'block';
+  status.style.borderColor = '#e58b8b';
+  status.textContent = 'Ошибка запуска игры: ' + (event.message || 'неизвестная ошибка');
+});
+window.addEventListener('unhandledrejection', event => {
+  const status = document.querySelector('#modelStatus');
+  status.style.display = 'block';
+  status.style.borderColor = '#e58b8b';
+  status.textContent = 'Ошибка загрузки игры. Попробуй обновить страницу.';
+  console.error('Unhandled game promise', event.reason);
+});
 
 const mount=document.querySelector('#game');const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab3bb);scene.fog=new THREE.FogExp2(0x9ab3bb,.012);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
