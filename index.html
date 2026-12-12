@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101923">
+<title>Эхо Эфира: Забытый мир</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101923;color:#eef5f5;font-family:system-ui,Arial}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.panel{background:#101923cc;border:1px solid #8da7a766;border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px);max-width:min(78vw,360px);font-size:13px}
+h1{font-size:16px;margin:0 0 5px}.muted{color:#b9c9cc}.bar{height:7px;background:#35444a;border-radius:9px;overflow:hidden;margin:5px 0}.fill{height:100%;background:#c66d68;width:100%}.mana{background:#5b9fc5}
+#quest{margin-top:7px}.bottom{display:flex;justify-content:space-between;align-items:end;gap:10px}.controls{pointer-events:auto;display:flex;gap:8px;align-items:end}.stick{width:116px;height:116px;border-radius:50%;border:2px solid #d5e5e566;background:#16263099;position:relative;touch-action:none}.knob{position:absolute;width:44px;height:44px;left:34px;top:34px;border-radius:50%;background:#b9d6d6aa;border:2px solid #e7ffff}.actions{display:grid;grid-template-columns:repeat(2,64px);gap:8px}.actions button{height:48px;border-radius:14px;border:1px solid #c8e5e577;background:#243b49dd;color:white;font-weight:700;touch-action: manipulation}
+#hint{position:fixed;left:50%;top:48%;transform:translate(-50%,-50%);background:#10202be8;border:1px solid #a6c5c588;border-radius:12px;padding:12px 16px;text-align:center;max-width:85vw;display:none;pointer-events:auto}
+#map{width:92px;height:92px;border-radius:50%;border:1px solid #b8d5d577;background:#132630cc}
+@media(min-width:800px){.stick{width:130px;height:130px}.actions{grid-template-columns:repeat(2,76px)}.actions button{height:54px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="top">
+  <div class="panel"><h1>Эхо Эфира</h1><div>Элиана · Долина забытого мира</div><div class="bar"><div id="hp" class="fill"></div></div><div class="bar"><div id="mp" class="fill mana"></div></div><div id="quest">Задание: найдите 3 эфирных осколка</div></div>
+  <canvas id="map" width="184" height="184"></canvas>
+ </div>
+ <div class="bottom">
+  <div class="controls"><div id="stick" class="stick"><div id="knob" class="knob"></div></div></div>
+  <div class="controls actions"><button id="inspect">Осмотр</button><button id="attack">Атака</button><button id="pulse">Импульс</button><button id="dash">Рывок</button></div>
+ </div>
+</div>
+<div id="hint"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#game'), scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bb7bd); scene.fog=new THREE.Fog(0x9bb7bd,35,115);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x40513c,2)); const sun=new THREE.DirectionalLight(0xffe6c2,2.2); sun.position.set(-25,40,20); sun.castShadow=true; scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180,1,1),mat(0x52694d)); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(8,100),mat(0x8c8062));path.rotation.x=-Math.PI/2;path.position.set(0,.015,-28);scene.add(path);
+function rock(x,z,s=1,c=0x68756b){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,1),mat(c));m.position.set(x,s*.55,z);m.scale.y=.7;m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+function tree(x,z,s=1){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.28*s,2.2*s,7),mat(0x594533));trunk.position.set(x,1.1*s,z);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(1.25*s,3.2*s,7),mat(0x294c3a));crown.position.set(x,3*s,z);crown.castShadow=true;scene.add(crown)}
+for(let i=0;i<70;i++){let x=(Math.random()-.5)*95,z=(Math.random()-.5)*105;if(Math.abs(x)<6&&z<8&&z>-70)continue;tree(x,z,.65+Math.random()*.75)}
+for(let i=0;i<55;i++){let x=(Math.random()-.5)*90,z=(Math.random()-.5)*100;rock(x,z,.35+Math.random()*1.1)}
+// ruins
+for(let x of [-7,7]){let p=new THREE.Mesh(new THREE.BoxGeometry(1.2,6,1.2),mat(0x777d78));p.position.set(x,3,-42);p.castShadow=true;scene.add(p)}
+// hero
+const hero=new THREE.Group();scene.add(hero);hero.position.set(0,0,5);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,8),mat(0x345d72));body.position.y=1.15;body.castShadow=true;hero.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat(0xe0b995));head.position.y=2.05;hero.add(head);
+const cloak=new THREE.Mesh(new THREE.ConeGeometry(.58,1.3,8),mat(0x6a477e));cloak.position.set(0,1.15,.42);cloak.rotation.x=Math.PI;hero.add(cloak);
+const shards=[];for(let i=0;i<3;i++){let g=new THREE.Mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshStandardMaterial({color:0x68e4ed,emissive:0x1b8491,emissiveIntensity:1.2}));g.position.set([-7,6,1][i],1.2,[-19,-39,-58][i]);scene.add(g);shards.push(g)}
+const enemy=new THREE.Group();scene.add(enemy);enemy.position.set(3,0,-29);let ebody=new THREE.Mesh(new THREE.DodecahedronGeometry(1.05),mat(0x6b5149));ebody.position.y=1;enemy.add(ebody);let eyeMat=new THREE.MeshBasicMaterial({color:0xffbd70});for(let x of [-.32,.32]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.12),eyeMat);eye.position.set(x,1.2,-.88);enemy.add(eye)}
+const hpEl=document.querySelector('#hp'),mpEl=document.querySelector('#mp'),questEl=document.querySelector('#quest'),hint=document.querySelector('#hint');
+let hp=100,mp=100,found=Number(localStorage.getItem('echo_shards')||0),boss=100,done=localStorage.getItem('echo_done')==='1',joy={x:0,y:0},yaw=0,camDist=7,drag=null;
+function msg(t){hint.textContent=t;hint.style.display='block';setTimeout(()=>hint.style.display='none',2300)}
+function updateHud(){hpEl.style.width=hp+'%';mpEl.style.width=mp+'%';questEl.textContent=done?'Глава I завершена!':`Задание: эфирные осколки ${found}/3${found===3?' · победите Стража':''}`}
+updateHud();
+function near(a,b,d){return a.position.distanceTo(b.position)<d}
+function collect(){for(let i=0;i<shards.length;i++){if(shards[i].visible&&near(hero,shards[i],2.2)){shards[i].visible=false;found++;localStorage.setItem('echo_shards',found);updateHud();msg('Эфирный осколок найден!')}}}
+function attack(){if(found<3){msg('Сначала соберите три эфирных осколка.');return}if(near(hero,enemy,3.6)){boss-=22;ebody.material=mat(0x9b6552);setTimeout(()=>ebody.material=mat(0x6b5149),140);if(boss<=0){enemy.visible=false;done=true;localStorage.setItem('echo_done','1');msg('Страж повержен. Глава I завершена!')}else msg('Попадание! Страж: '+boss+'%')}else msg('Подойдите ближе к Стражу.')}
+document.querySelector('#attack').onclick=attack;
+document.querySelector('#pulse').onclick=()=>{if(mp<25){msg('Недостаточно маны.');return}mp-=25;updateHud();if(found===3&&near(hero,enemy,8)){boss-=35;if(boss<=0){enemy.visible=false;done=true;localStorage.setItem('echo_done','1');msg('Страж повержен! Глава I завершена.')}else msg('Эфирный импульс! Страж: '+boss+'%')}else msg('Эфирный импульс рассеялся.')};
+document.querySelector('#dash').onclick=()=>{hero.position.x+=Math.sin(yaw)*2.8;hero.position.z-=Math.cos(yaw)*2.8;mp=Math.max(0,mp-8);updateHud()};
+document.querySelector('#inspect').onclick=()=>{collect();if(near(hero,enemy,5)&&found===3)msg('Страж Обломков. Используйте атаку и эфирный импульс.');else msg('Исследуйте долину и ищите светящиеся осколки.')};
+const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let stickId=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});
+function moveStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,48/(len||1));joy.x=dx*k/48;joy.y=dy*k/48;knob.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`}
+function resetStick(){stickId=null;joy={x:0,y:0};knob.style.transform=''}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.25)drag={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-drag.x)*.006;drag={x:e.clientX,y:e.clientY}}});
+renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
+function drawMap(){let c=document.querySelector('#map').getContext('2d');c.clearRect(0,0,184,184);c.fillStyle='#132630';c.fillRect(0,0,184,184);c.strokeStyle='#8fae9a';c.beginPath();c.arc(92,92,84,0,Math.PI*2);c.stroke();let px=92+hero.position.x*1.1,pz=92+(hero.position.z+30)*1.1;c.fillStyle='#fff';c.beginPath();c.arc(px,pz,5,0,7);c.fill();shards.forEach(s=>{if(s.visible){c.fillStyle='#5de8f0';c.fillRect(92+s.position.x*1.1-3,92+(s.position.z+30)*1.1-3,6,6)}});if(enemy.visible){c.fillStyle='#d77b58';c.beginPath();c.arc(92+enemy.position.x*1.1,92+(enemy.position.z+30)*1.1,5,0,7);c.fill()}}
+let last=0;function loop(t){requestAnimationFrame(loop);let dt=Math.min(.04,(t-last)/1000||.016);last=t;
+let forward=-joy.y,right=joy.x;let dx=(Math.sin(yaw)*forward+Math.cos(yaw)*right)*5*dt,dz=(-Math.cos(yaw)*forward+Math.sin(yaw)*right)*5*dt;hero.position.x=THREE.MathUtils.clamp(hero.position.x+dx,-42,42);hero.position.z=THREE.MathUtils.clamp(hero.position.z+dz,-75,18);if(Math.abs(forward)+Math.abs(right)>.05)hero.rotation.y=Math.atan2(dx,-dz);
+collect();shards.forEach((s,i)=>{if(s.visible){s.rotation.y+=dt*1.3;s.position.y=1.2+Math.sin(t*.002+i)*.18}});
+let target=new THREE.Vector3(hero.position.x+Math.sin(yaw)*camDist,hero.position.y+4.0,hero.position.z+Math.cos(yaw)*camDist);camera.position.lerp(target,.12);camera.lookAt(hero.position.x,hero.position.y+1.1,hero.position.z);
+drawMap();renderer.render(scene,camera)}
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
