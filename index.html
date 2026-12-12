@@ -138,7 +138,9 @@ heroLoader.load(heroModelUrl,gltf=>{
  if(progress.total>0)modelStatus.textContent='Загрузка модели героини… '+Math.round(progress.loaded/progress.total*100)+'%';
 },error=>{
  console.error('Hero model download failed:',error);
- modelStatus.textContent='Модель не загрузилась. Пока показан резервный персонаж.';
+ const status=error&&error.target&&error.target.status;
+ const detail=status?'HTTP '+status:(error&&error.message?String(error.message).slice(0,90):'сетевая ошибка или запрет доступа');
+ modelStatus.textContent='Не удалось скачать модель ('+detail+'). Резервный персонаж оставлен.';
  modelStatus.style.borderColor='#e28b83';
 });
 let shards=[],collected=new Set(JSON.parse(localStorage.getItem('echoShards')||'[]'));let goldCount=+(localStorage.getItem('echoGold')||240);let defeated=localStorage.getItem('echoBoss')==='1';let inventory=JSON.parse(localStorage.getItem('echoInventory')||'["Зелье жизни"]');let skillLevels=JSON.parse(localStorage.getItem('echoSkills')||'{"blade":0,"pulse":0}');let skillPoints=+(localStorage.getItem('echoSkillPoints')||3);let heroHP=+(localStorage.getItem('echoHP')||500);let heroMP=+(localStorage.getItem('echoMP')||260);let inventoryFilter='all';
