@@ -1,8 +1,9 @@
 {
-  "name": "Эхо Эфира: Забытый мир",
+  "name": "Эхо Эфира — Забытый мир",
   "short_name": "Эхо Эфира",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#101923",
-  "theme_color": "#101923"
+  "background_color": "#101522",
+  "theme_color": "#101522",
+  "icons": []
 }
