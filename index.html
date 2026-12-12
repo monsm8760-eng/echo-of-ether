@@ -4,7 +4,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101522"><title>Эхо Эфира — Забытый мир</title>
 <link rel="manifest" href="manifest.webmanifest">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{--gold:#e7c77b;--cyan:#83d9e8;--panel:rgba(13,20,34,.91);--line:rgba(220,205,158,.28);--muted:#a9b5c7}
@@ -44,40 +43,21 @@ const status = document.querySelector('#modelStatus');
 window.addEventListener('error', event => {
   status.style.display = 'block';
   status.style.borderColor = '#e58b8b';
-  status.textContent = 'Ошибка запуска: ' + (event.message || 'проверь браузер и обнови страницу');
+  status.textContent = 'Ошибка запуска: ' + (event.message || 'неизвестная ошибка');
 });
 window.addEventListener('unhandledrejection', event => {
   status.style.display = 'block';
   status.style.borderColor = '#e58b8b';
-  status.textContent = 'Не удалось запустить игру. Проверь подключение и обнови страницу.';
-  console.error('Unhandled game promise', event.reason);
+  status.textContent = 'Ошибка запуска игры: ' + (event.reason?.message || 'неизвестная ошибка');
 });
-async function loadThree(url) {
-  return await Promise.race([
-    import(url),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('Тайм-аут загрузки ' + url)), 9000))
-  ]);
-}
-let THREE, loadErrors = [];
-for (const url of [
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
-  'https://unpkg.com/three@0.160.0/build/three.module.js',
-  'https://esm.sh/three@0.160.0'
-]) {
-  try {
-    status.textContent = 'Подключение 3D-движка…';
-    THREE = await loadThree(url);
-    break;
-  } catch (error) {
-    loadErrors.push(error);
-    console.warn('Three.js source unavailable:', url, error);
-  }
-}
-if (!THREE) {
+let THREE;
+try {
+  THREE = await import('./three.module.js');
+} catch (error) {
   status.style.display = 'block';
   status.style.borderColor = '#e58b8b';
-  status.textContent = '3D-движок недоступен. Возможно, сеть блокирует игровые библиотеки. Попробуй другую сеть или браузер.';
-  throw new Error('All Three.js sources failed: ' + loadErrors.map(e => e.message).join(' | '));
+  status.textContent = 'Не удалось загрузить встроенный 3D-движок: ' + error.message;
+  throw error;
 }
 const mount=document.querySelector('#game');const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab3bb);scene.fog=new THREE.FogExp2(0x9ab3bb,.012);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
