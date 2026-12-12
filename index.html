@@ -41,12 +41,25 @@
 <script>
 (function(){
   var status=document.getElementById('modelStatus');
+  window.__echoLastError='';
+  window.addEventListener('error',function(e){
+    window.__echoLastError=(e.message||'Ошибка JavaScript')+(e.filename?' · '+e.filename.split('/').pop():'')+(e.lineno?':'+e.lineno:'');
+    status.style.display='block';status.style.borderColor='#e58b8b';
+    status.textContent='Ошибка 3D-сцены: '+window.__echoLastError;
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    window.__echoLastError=(e.reason&&e.reason.message)||String(e.reason||'Ошибка загрузки');
+    status.style.display='block';status.style.borderColor='#e58b8b';
+    status.textContent='Ошибка 3D-модуля: '+window.__echoLastError;
+  });
   status.textContent='Новая версия страницы загружена · проверка 3D…';
   window.__echoBootTimer=setTimeout(function(){
     if(!window.__echoGameStarted){
       status.style.display='block';
       status.style.borderColor='#e58b8b';
-      status.textContent='Страница обновлена, но 3D-модуль не запустился. Нужна проверка браузера или публикации.';
+      status.textContent=window.__echoLastError
+        ? '3D не запустился: '+window.__echoLastError
+        : '3D-модуль не сообщил о запуске. Проверьте диагностику ниже.';
     }
   },12000);
 })();
@@ -73,7 +86,7 @@
   import('./three.module.js').then(THREE=>{
     add('Локальный Three.js',!!THREE.REVISION,'версия '+THREE.REVISION);
   }).catch(e=>add('Локальный Three.js',false,e&&e.message?e.message:String(e)));
-  setTimeout(()=>add('Запуск игровой сцены',!!window.__echoGameStarted,window.__echoGameStarted?'3D-сцена запущена':'сцена не сообщила о запуске за 15 секунд'),15000);
+  setTimeout(()=>{add('Запуск игровой сцены',!!window.__echoGameStarted,window.__echoGameStarted?'3D-сцена запущена':(window.__echoLastError||'сцена не сообщила о запуске за 15 секунд'));if(window.__echoLastError)add('Последняя ошибка',false,window.__echoLastError)},15000);
 })();
 </script>
 <script type="module">
@@ -98,7 +111,7 @@ try {
   throw error;
 }
 const mount=document.querySelector('#game');const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab3bb);scene.fog=new THREE.FogExp2(0x9ab3bb,.012);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);window.__echoGameStarted=true;clearTimeout(window.__echoBootTimer);document.querySelector("#modelStatus").textContent="3D-сцена запущена";
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);document.querySelector("#modelStatus").textContent="Создание игрового мира…";
 scene.add(new THREE.HemisphereLight(0xc9e8ff,0x40513a,2.1));const sun=new THREE.DirectionalLight(0xffe0b0,3.0);sun.position.set(-24,36,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 function makeNoiseTexture(base,spots,count=900){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);for(let i=0;i<count;i++){const r=1+Math.random()*5;x.globalAlpha=.08+Math.random()*.16;x.fillStyle=spots[i%spots.length];x.beginPath();x.arc(Math.random()*512,Math.random()*512,r,0,Math.PI*2);x.fill()}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}const grassTex=makeNoiseTexture('#536d50',['#8b9b61','#263e35','#b1a66b','#385344'],1800);grassTex.repeat.set(18,18);const grass=new THREE.MeshStandardMaterial({color:0xffffff,map:grassTex,roughness:1});const stone=mat(0x626b70),bark=mat(0x49392f),leaf=mat(0x294c43),leaf2=mat(0x47634a),gold=mat(0xe4bd67,.32,.55),cloth=mat(0x31516a),skin=mat(0xd7a982),dark=mat(0x172333),crystal= new THREE.MeshStandardMaterial({color:0x72e8ff,emissive:0x1a9fcb,emissiveIntensity:2,roughness:.2});
@@ -177,5 +190,5 @@ camera.position.lerp(new THREE.Vector3(hero.position.x+Math.sin(cameraAngle)*10,
 shards.forEach(s=>{if(!s.visible)return;s.rotation.y+=dt*1.1;s.position.y=1+Math.sin(t*.002+s.userData.id)*.2;if(hero.position.distanceTo(s.position)<2.2){s.visible=false;collected.add(s.userData.id);goldCount+=30;toast('Эфирный осколок найден · +30 ✦');save()}});
 if(!defeated&&enemy.visible){enemy.rotation.y=Math.sin(t*.0006)*.18;if(collected.size===3&&hero.position.distanceTo(enemy.position)<13){enemy.position.x+=Math.sin(t*.001)*dt*.3}}
 renderer.render(scene,camera)}
-animate(0);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+animate(0);window.__echoGameStarted=true;clearTimeout(window.__echoBootTimer);document.querySelector('#modelStatus').textContent='3D-сцена запущена';setTimeout(()=>{const el=document.querySelector('#modelStatus');if(el)el.style.display='none'},3200);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
