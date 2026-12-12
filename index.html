@@ -51,6 +51,31 @@
   },12000);
 })();
 </script>
+<script>
+(function(){
+  if(new URLSearchParams(location.search).get('diag')!=='1') return;
+  const panel=document.createElement('div');
+  panel.id='echoDiag';
+  panel.style.cssText='position:fixed;z-index:9999;inset:12px 12px auto;padding:14px;background:#101b2bf2;color:#fff;border:1px solid #e7c77b;border-radius:12px;font:13px system-ui;max-height:70vh;overflow:auto;box-shadow:0 8px 30px #000b';
+  panel.innerHTML='<b style="color:#f3d996">Эхо Эфира · диагностика</b><div id="echoDiagRows" style="margin-top:10px;line-height:1.8">Проверка страницы…</div><button id="echoDiagClose" style="margin-top:10px;padding:8px 12px;border:0;border-radius:8px">Скрыть диагностику</button>';
+  document.body.appendChild(panel);
+  document.getElementById('echoDiagClose').onclick=()=>panel.remove();
+  const rows=document.getElementById('echoDiagRows');
+  const results=[];
+  function show(){rows.innerHTML=results.map(x=>'• '+x).join('<br>');}
+  function add(name,ok,detail){results.push((ok?'✅ ':'❌ ')+name+(detail?' — '+detail:''));show();}
+  add('HTML-страница',true,'загружена');
+  const canvas=document.createElement('canvas');
+  let gl=null;
+  try{gl=canvas.getContext('webgl2')||canvas.getContext('webgl')||canvas.getContext('experimental-webgl');}catch(e){}
+  add('WebGL',!!gl,gl?'графический контекст доступен':'браузер не создал WebGL-контекст');
+  add('Размер экрана',innerWidth>0&&innerHeight>0,innerWidth+' × '+innerHeight);
+  import('./three.module.js').then(THREE=>{
+    add('Локальный Three.js',!!THREE.REVISION,'версия '+THREE.REVISION);
+  }).catch(e=>add('Локальный Three.js',false,e&&e.message?e.message:String(e)));
+  setTimeout(()=>add('Запуск игровой сцены',!!window.__echoGameStarted,window.__echoGameStarted?'3D-сцена запущена':'сцена не сообщила о запуске за 15 секунд'),15000);
+})();
+</script>
 <script type="module">
 const status = document.querySelector('#modelStatus');
 window.addEventListener('error', event => {
