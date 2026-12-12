@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Проверка 3D — Эхо Эфира</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101923;color:#edf4f6;font:16px system-ui,sans-serif;padding:22px;line-height:1.5}
+main{max-width:680px;margin:auto}h1{font-size:23px}#status{padding:16px;border:1px solid #71869a;border-radius:12px;background:#1b2a38;margin:18px 0;overflow-wrap:anywhere}#stage{height:230px;border-radius:12px;overflow:hidden;background:#182631}#details{color:#c3d0d8;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}canvas{display:block;width:100%;height:100%}.ok{border-color:#59c99a!important}.bad{border-color:#ef8989!important}
+</style></head><body><main><h1>Проверка браузера и 3D для «Эхо Эфира»</h1>
+<p>Эта страница проверяет запуск JavaScript-модулей, загрузку локального Three.js и поддержку WebGL.</p>
+<div id="status">Ожидание запуска JavaScript-модуля…</div><div id="stage"></div><pre id="details">Если статус не изменится за 15 секунд, модульный JavaScript не был запущен браузером или не был доставлен страницей.</pre>
+<script>
+(function(){
+ const s=document.getElementById('status'),d=document.getElementById('details');
+ d.textContent='Проверка страницы выполнена. Ожидаю модульный JavaScript…';
+ setTimeout(function(){if(!window.__echoDiagDone){s.className='bad';s.textContent='ТЕСТ НЕ ПРОШЁЛ: браузер не запустил module script за 15 секунд.';d.textContent+='\nПроверьте открытие страницы в обычном Chrome, не во встроенном окне приложения.'}},15000);
+})();
+</script>
+<script type="module">
+const s=document.getElementById('status'),d=document.getElementById('details');
+window.__echoDiagDone=true;
+try{
+ s.textContent='Модульный JavaScript работает. Загружаю локальный 3D-движок…';
+ const THREE=await import('./three.module.js');
+ d.textContent='Three.js REVISION: '+THREE.REVISION+'\nПроверяю WebGL и создание 3D-сцены…';
+ const renderer=new THREE.WebGLRenderer({antialias:false});
+ renderer.setSize(document.getElementById('stage').clientWidth,230);
+ document.getElementById('stage').appendChild(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x243b4a);
+ const camera=new THREE.PerspectiveCamera(55,document.getElementById('stage').clientWidth/230,.1,100);camera.position.z=4;
+ scene.add(new THREE.HemisphereLight(0xffffff,0x445566,2));
+ const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:0x62d9c0,roughness:.3}));
+ scene.add(ball);renderer.render(scene,camera);
+ s.className='ok';s.textContent='УСПЕХ: JavaScript-модули, локальный Three.js и WebGL работают.';
+ d.textContent+='\nWebGL renderer: '+renderer.getContext().getParameter(renderer.getContext().VERSION)+'\nЕсли основная игра всё ещё не запускается, причина находится в её коде, а не в базовой поддержке 3D браузером.';
+ window.__echoDiagDone=true;
+}catch(e){
+ s.className='bad';s.textContent='ОШИБКА 3D-ТЕСТА: '+(e&&e.message?e.message:String(e));
+ d.textContent+='\nИмя ошибки: '+(e&&e.name?e.name:'unknown')+'\nUser agent: '+navigator.userAgent;
+ window.__echoDiagDone=true;
+}
+</script></main></body></html>
