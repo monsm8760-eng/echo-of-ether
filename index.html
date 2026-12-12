@@ -62,10 +62,10 @@ function part(g,m,x,y,z,sx=1,sy=1,sz=1){let o=new THREE.Mesh(g,m);o.position.set
 part(new THREE.CylinderGeometry(.25,.34,.9,10),cloth,0,1.05,0,.9,1,0.65);part(new THREE.SphereGeometry(.31,16,12),skin,0,1.78,0,1,.95,.9);
 part(new THREE.SphereGeometry(.34,12,10),mat(0x49332d),0,1.96,-.07,1.1,.65,1.1);part(new THREE.ConeGeometry(.42,.85,8),mat(0x56372e),-.12,2.05,-.16,.85,1,.7);
 part(new THREE.CylinderGeometry(.055,.08,.72,8),skin,-.34,1.1,0,1,1,1).rotation.z=-.22;part(new THREE.CylinderGeometry(.055,.08,.72,8),skin,.34,1.1,0,1,1,1).rotation.z=.22;
+const leather=mat(0x4b3027),trim=mat(0xd7b66c,.45,.35),hair=mat(0x30252b),hairLight=mat(0x50333a),tunic=mat(0x253f58),skirt=mat(0x78384f);
 const leftLegPivot=new THREE.Group();leftLegPivot.position.set(-.16,.72,0);hero.add(leftLegPivot);const rightLegPivot=new THREE.Group();rightLegPivot.position.set(.16,.72,0);hero.add(rightLegPivot);function legPiece(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o}legPiece(leftLegPivot,new THREE.CylinderGeometry(.105,.13,.68,10),dark,0,-.34,0);legPiece(rightLegPivot,new THREE.CylinderGeometry(.105,.13,.68,10),dark,0,-.34,0);legPiece(leftLegPivot,new THREE.BoxGeometry(.23,.13,.38),leather,0,-.66,-.08);legPiece(rightLegPivot,new THREE.BoxGeometry(.23,.13,.38),leather,0,-.66,-.08);
 part(new THREE.TorusGeometry(.16,.035,6,12),gold,0,1.42,.25).rotation.x=.4;
 // Layered travel outfit, leather belt, shoulder guards and detailed hair silhouette
-const leather=mat(0x4b3027),trim=mat(0xd7b66c,.45,.35),hair=mat(0x30252b),hairLight=mat(0x50333a),tunic=mat(0x253f58),skirt=mat(0x78384f);
 part(new THREE.ConeGeometry(.43,.9,9),skirt,0,.72,-.03,1,.9,.78).rotation.x=Math.PI;
 part(new THREE.BoxGeometry(.48,.12,.55),leather,0,1.22,0,1,1,.82);
 part(new THREE.TorusGeometry(.29,.035,7,20),trim,0,1.24,0).rotation.x=Math.PI/2;
