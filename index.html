@@ -131,28 +131,28 @@ const hero=new THREE.Group();scene.add(hero);hero.position.set(0,terrainHeight(0
 // Self-contained stylized heroine: no remote model or external asset dependency.
 const character=new THREE.Group();hero.add(character);
 const matHair=mat(0x30252b),matHairHi=mat(0x62404a),matCloth=mat(0x263f5a),matSkirt=mat(0x7d3e58),matLeather=mat(0x49332b),matGold=mat(0xd7b66c,.45,.35),matSkin=skin;
-function mesh(parent,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function childMesh(parent,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const torso=new THREE.Group();torso.position.y=1.05;character.add(torso);
-mesh(torso,new THREE.CapsuleGeometry(.29,.55,5,10),matCloth,0,.12,0,1,.95,.72);
-mesh(torso,new THREE.TorusGeometry(.29,.035,8,24),matGold,0,-.12,0).rotation.x=Math.PI/2;
-mesh(torso,new THREE.BoxGeometry(.48,.1,.48),matLeather,0,-.2,0);
-mesh(torso,new THREE.ConeGeometry(.43,.62,12),matSkirt,0,-.57,0,1,1,.82).rotation.x=Math.PI;
-mesh(torso,new THREE.SphereGeometry(.105,12,10),matGold,.23,-.17,.08,.8,.8,.5);
+childMesh(torso,new THREE.CapsuleGeometry(.29,.55,5,10),matCloth,0,.12,0,1,.95,.72);
+childMesh(torso,new THREE.TorusGeometry(.29,.035,8,24),matGold,0,-.12,0).rotation.x=Math.PI/2;
+childMesh(torso,new THREE.BoxGeometry(.48,.1,.48),matLeather,0,-.2,0);
+childMesh(torso,new THREE.ConeGeometry(.43,.62,12),matSkirt,0,-.57,0,1,1,.82).rotation.x=Math.PI;
+childMesh(torso,new THREE.SphereGeometry(.105,12,10),matGold,.23,-.17,.08,.8,.8,.5);
 const head=new THREE.Group();head.position.set(0,.82,0);torso.add(head);
-mesh(head,new THREE.SphereGeometry(.255,20,16),matSkin,0,0,0, .86,1.08,.82);
-mesh(head,new THREE.SphereGeometry(.28,18,12),matHair,0,.12,-.045,1.02,.72,.95);
-mesh(head,new THREE.SphereGeometry(.12,12,10),matHairHi,-.19,-.08,-.015,.75,1.6,.8);
-mesh(head,new THREE.SphereGeometry(.12,12,10),matHairHi,.19,-.08,-.015,.75,1.6,.8);
-mesh(head,new THREE.SphereGeometry(.045,10,8),matSkin,0,-.045,.205,.8,.65,.5);
-mesh(head,new THREE.SphereGeometry(.022,8,8),matHair,-.09,.025,.205,1,1,.5);
-mesh(head,new THREE.SphereGeometry(.022,8,8),matHair,.09,.025,.205,1,1,.5);
+childMesh(head,new THREE.SphereGeometry(.255,20,16),matSkin,0,0,0, .86,1.08,.82);
+childMesh(head,new THREE.SphereGeometry(.28,18,12),matHair,0,.12,-.045,1.02,.72,.95);
+childMesh(head,new THREE.SphereGeometry(.12,12,10),matHairHi,-.19,-.08,-.015,.75,1.6,.8);
+childMesh(head,new THREE.SphereGeometry(.12,12,10),matHairHi,.19,-.08,-.015,.75,1.6,.8);
+childMesh(head,new THREE.SphereGeometry(.045,10,8),matSkin,0,-.045,.205,.8,.65,.5);
+childMesh(head,new THREE.SphereGeometry(.022,8,8),matHair,-.09,.025,.205,1,1,.5);
+childMesh(head,new THREE.SphereGeometry(.022,8,8),matHair,.09,.025,.205,1,1,.5);
 const limbMat=matSkin,bootMat=matLeather;
-function makeLeg(x){const hip=new THREE.Group();hip.position.set(x,-.05,0);character.add(hip);mesh(hip,new THREE.CapsuleGeometry(.105,.32,4,8),matCloth,0,-.22,0);const knee=new THREE.Group();knee.position.y=-.43;hip.add(knee);mesh(knee,new THREE.CapsuleGeometry(.075,.3,4,8),limbMat,0,-.18,0);mesh(knee,new THREE.BoxGeometry(.2,.13,.34),bootMat,0,-.37,.09);mesh(knee,new THREE.BoxGeometry(.205,.035,.28),matGold,0,-.29,.1);return hip}
+function makeLeg(x){const hip=new THREE.Group();hip.position.set(x,-.05,0);character.add(hip);childMesh(hip,new THREE.CapsuleGeometry(.105,.32,4,8),matCloth,0,-.22,0);const knee=new THREE.Group();knee.position.y=-.43;hip.add(knee);childMesh(knee,new THREE.CapsuleGeometry(.075,.3,4,8),limbMat,0,-.18,0);childMesh(knee,new THREE.BoxGeometry(.2,.13,.34),bootMat,0,-.37,.09);childMesh(knee,new THREE.BoxGeometry(.205,.035,.28),matGold,0,-.29,.1);return hip}
 const leftLegPivot=makeLeg(-.14),rightLegPivot=makeLeg(.14);
-function makeArm(x){const shoulder=new THREE.Group();shoulder.position.set(x,.34,0);torso.add(shoulder);mesh(shoulder,new THREE.SphereGeometry(.12,12,10),matCloth,0,0,0);mesh(shoulder,new THREE.CapsuleGeometry(.075,.29,4,8),matSkin,0,-.23,.015);const fore=new THREE.Group();fore.position.y=-.43;shoulder.add(fore);mesh(fore,new THREE.CapsuleGeometry(.065,.27,4,8),matSkin,0,-.17,.015);mesh(fore,new THREE.SphereGeometry(.075,10,8),matSkin,0,-.34,.04);return shoulder}
+function makeArm(x){const shoulder=new THREE.Group();shoulder.position.set(x,.34,0);torso.add(shoulder);childMesh(shoulder,new THREE.SphereGeometry(.12,12,10),matCloth,0,0,0);childMesh(shoulder,new THREE.CapsuleGeometry(.075,.29,4,8),matSkin,0,-.23,.015);const fore=new THREE.Group();fore.position.y=-.43;shoulder.add(fore);childMesh(fore,new THREE.CapsuleGeometry(.065,.27,4,8),matSkin,0,-.17,.015);childMesh(fore,new THREE.SphereGeometry(.075,10,8),matSkin,0,-.34,.04);return shoulder}
 const leftArmPivot=makeArm(-.34),rightArmPivot=makeArm(.34);
-const cape=mesh(torso,new THREE.ConeGeometry(.38,.95,10),matSkirt,0,-.47,-.28,1,1,.25);cape.rotation.x=-.12;
-mesh(torso,new THREE.TorusGeometry(.31,.025,6,24),matGold,0,-.28,0).rotation.x=Math.PI/2;
+const cape=childMesh(torso,new THREE.ConeGeometry(.38,.95,10),matSkirt,0,-.47,-.28,1,1,.25);cape.rotation.x=-.12;
+childMesh(torso,new THREE.TorusGeometry(.31,.025,6,24),matGold,0,-.28,0).rotation.x=Math.PI/2;
 const aura=new THREE.PointLight(0x68dfff,1.1,5);aura.position.set(0,1.5,0);character.add(aura);
 const modelStatus=document.querySelector('#modelStatus');modelStatus.textContent='Героиня готова · встроенная модель';modelStatus.style.borderColor='#79cbb0';setTimeout(()=>{modelStatus.style.display='none'},3200);
 let shards=[],collected=new Set(JSON.parse(localStorage.getItem('echoShards')||'[]'));let goldCount=+(localStorage.getItem('echoGold')||240);let defeated=localStorage.getItem('echoBoss')==='1';let inventory=JSON.parse(localStorage.getItem('echoInventory')||'["Зелье жизни"]');let skillLevels=JSON.parse(localStorage.getItem('echoSkills')||'{"blade":0,"pulse":0}');let skillPoints=+(localStorage.getItem('echoSkillPoints')||3);let heroHP=+(localStorage.getItem('echoHP')||500);let heroMP=+(localStorage.getItem('echoMP')||260);let inventoryFilter='all';
