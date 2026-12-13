@@ -1,4 +1,5 @@
 #include "RPGQuestComponent.h"
+#include "RPGAttributeComponent.h"
 
 const FName URPGQuestComponent::EtherSlimeTag(TEXT("EtherSlime"));
 
@@ -23,6 +24,11 @@ void URPGQuestComponent::RegisterEnemyDefeated(FName EnemyType)
     {
         bSlimeHuntCompleted = true;
         bSlimeHuntAccepted = false;
+        if (URPGAttributeComponent* Attributes = GetOwner()
+            ? GetOwner()->FindComponentByClass<URPGAttributeComponent>() : nullptr)
+        {
+            Attributes->AddExperience(100);
+        }
     }
     OnQuestUpdated.Broadcast();
 }
