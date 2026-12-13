@@ -53,11 +53,7 @@ void URPGCombatComponent::EtherSkill()
 
     URPGAttributeComponent* Attributes = GetOwner()
         ? GetOwner()->FindComponentByClass<URPGAttributeComponent>() : nullptr;
-    if (!Attributes || Attributes->Mana < SkillManaCost) return;
-
-    Attributes->RestoreMana(-SkillManaCost);
-    // RestoreMana intentionally rejects negative values; spend mana through a dedicated API.
-    // The cost is applied below through the attribute component's public spending function.
+    if (!Attributes || !Attributes->SpendMana(SkillManaCost)) return;
     NextSkillTime = Now + SkillCooldown;
 
     FHitResult Hit;
