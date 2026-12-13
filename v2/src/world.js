@@ -50,7 +50,7 @@ export function createWorld(scene){
   for(const side of [-1,1]){makeMesh(new THREE.SphereGeometry(.13,12,10),eyeWhite,side*.23,.84,.57,g);makeMesh(new THREE.SphereGeometry(.075,10,8),eyeDark,side*.23,.83,.68,g);}
   makeMesh(new THREE.TorusGeometry(.45,.035,7,24),coreMat,0,.16,0,g).rotation.x=Math.PI/2;
   const crest=makeMesh(new THREE.ConeGeometry(.19,.42,7),coreMat,0,1.29,-.03,g);crest.rotation.z=.12;
-  world.enemies.push({name:'Эфирный слизень',group:g,hp:38,maxHp:38,damage:7,x,z,alive:true,attackTimer:0,respawn:0});
+  const telegraph=makeMesh(new THREE.TorusGeometry(1.75,.045,7,36),new THREE.MeshBasicMaterial({color:0xff9a83,transparent:true,opacity:.48,depthWrite:false}),0,.055,0,g);telegraph.rotation.x=Math.PI/2;telegraph.visible=false;world.enemies.push({name:'Эфирный слизень',group:g,hp:38,maxHp:38,damage:7,x,z,alive:true,attackTimer:.7+Math.random(),attackState:'idle',windup:0,telegraph,respawn:0});
  }
  // Gate guardian: a towering ancient knight with layered stone armor and an exposed ether heart.
  const boss=new THREE.Group();boss.position.set(28,0,-34);scene.add(boss);
@@ -84,7 +84,7 @@ export function createWorld(scene){
  makeMesh(new THREE.BoxGeometry(.68,.13,.2),bronze,0,.18,0,sword);
  makeMesh(new THREE.CylinderGeometry(.07,.08,.6,8),darkStone,0,-.18,0,sword);
  const aura=makeMesh(new THREE.TorusGeometry(1.65,.055,8,48),bossGlow,0,.08,0,boss);aura.rotation.x=Math.PI/2;
- boss.visible=false;world.enemies.push({name:'Страж врат',group:boss,hp:260,maxHp:260,damage:16,x:28,z:-34,alive:true,dormant:true,boss:true,attackTimer:1.2,respawn:0});
+ const bossTelegraph=makeMesh(new THREE.TorusGeometry(2.85,.065,8,48),new THREE.MeshBasicMaterial({color:0xff745f,transparent:true,opacity:.55,depthWrite:false}),0,.06,0,boss);bossTelegraph.rotation.x=Math.PI/2;bossTelegraph.visible=false;boss.visible=false;world.enemies.push({name:'Страж врат',group:boss,hp:260,maxHp:260,damage:16,x:28,z:-34,alive:true,dormant:true,boss:true,attackTimer:1.2,attackState:'idle',windup:0,telegraph:bossTelegraph,respawn:0});
  // grass flecks
  const grassMat=mat(0x78935d);for(let i=0;i<280;i++){const x=(Math.random()-.5)*130,z=(Math.random()-.5)*130;if(Math.hypot(x,z)<10)continue;const h=.25+Math.random()*.45;const blade=makeMesh(new THREE.ConeGeometry(.045,h,4),grassMat,x,h/2,z,scene);blade.rotation.z=(Math.random()-.5)*.3;}
  // Distant sanctuary skyline: layered towers, luminous windows and roof silhouettes.
