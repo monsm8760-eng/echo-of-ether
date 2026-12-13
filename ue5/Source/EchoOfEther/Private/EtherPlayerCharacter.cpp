@@ -3,6 +3,8 @@
 #include "RPGCombatComponent.h"
 #include "RPGQuestComponent.h"
 #include "EtherSaveGame.h"
+#include "EtherQuestGiver.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -58,6 +60,7 @@ void AEtherPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AEtherPlayerCharacter::LookCamera);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+    PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AEtherPlayerCharacter::Interact);
     if (Combat)
     {
         PlayerInputComponent->BindAction(TEXT("BasicAttack"), IE_Pressed, Combat, &URPGCombatComponent::BasicAttack);
@@ -135,4 +138,31 @@ bool AEtherPlayerCharacter::LoadProgress()
         false, nullptr, ETeleportType::TeleportPhysics);
     Attributes->OnAttributesChanged.Broadcast();
     return true;
+}
+
+void AEtherPlayerCharacter::Interact()
+{
+    if (!GetWorld()) return;
+
+    AEtherQuestGiver* BestCandidate = nullptr;
+    float BestDistance = TNumericLimits<float>::Max();
+    const FVector Forward = GetActorForwardVector();
+
+    for (TActorIterator<AEtherQuestGiver> It(GetWorld()); It; ++It)
+    {
+        AEtherQuestGiver* Candidate = *It;
+        if (!IsValid(Candidate)) continue;
+
+        const FVector ToNPC = Candidate->GetActorLocation() - GetActorLocation();
+        const float Distance = ToNPC.Size();
+        if (Distance > Candidate->InteractionRadius || Distance >= BestDistance) continue;
+
+        const float FacingDot = FVector::DotProduct(Forward, ToNPC.GetSafeNormal());
+        if (FacingDot < 0.15f) continue;
+
+        BestCandidate = Candidate;
+        BestDistance = Distance;
+    }
+
+    if (BestCandidate) BestCandidate->Interact(this);
 }
