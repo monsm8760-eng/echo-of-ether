@@ -32,6 +32,14 @@ float URPGAttributeComponent::RestoreMana(float Amount)
     return Mana - Previous;
 }
 
+bool URPGAttributeComponent::SpendMana(float Amount)
+{
+    if (Amount <= 0.0f || Mana < Amount) return false;
+    Mana -= Amount;
+    OnAttributesChanged.Broadcast();
+    return true;
+}
+
 int32 URPGAttributeComponent::ExperienceToNextLevel() const
 {
     return 100 + (Level - 1) * 50;
