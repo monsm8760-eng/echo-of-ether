@@ -1,6 +1,9 @@
 #include "EtherPlayerCharacter.h"
 #include "RPGAttributeComponent.h"
 #include "RPGCombatComponent.h"
+#include "RPGQuestComponent.h"
+#include "EtherSaveGame.h"
+#include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -34,12 +37,14 @@ AEtherPlayerCharacter::AEtherPlayerCharacter()
 
     Attributes = CreateDefaultSubobject<URPGAttributeComponent>(TEXT("RPGAttributes"));
     Combat = CreateDefaultSubobject<URPGCombatComponent>(TEXT("RPGCombat"));
+    QuestLog = CreateDefaultSubobject<URPGQuestComponent>(TEXT("QuestLog"));
 }
 
 void AEtherPlayerCharacter::BeginPlay()
 {
     Super::BeginPlay();
     GetCharacterMovement()->MaxWalkSpeed = BaseMoveSpeed;
+    LoadProgress();
 }
 
 void AEtherPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -83,4 +88,51 @@ void AEtherPlayerCharacter::TurnCamera(float Value)
 void AEtherPlayerCharacter::LookCamera(float Value)
 {
     AddControllerPitchInput(Value);
+}
+
+bool AEtherPlayerCharacter::SaveProgress()
+{
+    if (!Attributes || !QuestLog) return false;
+
+    UEtherSaveGame* SaveData = Cast<UEtherSaveGame>(
+        UGameplayStatics::CreateSaveGameObject(UEtherSaveGame::StaticClass()));
+    if (!SaveData) return false;
+
+    SaveData->PlayerLocation = GetActorLocation();
+    SaveData->PlayerRotation = GetActorRotation();
+    SaveData->PlayerLevel = Attributes->Level;
+    SaveData->PlayerExperience = Attributes->Experience;
+    SaveData->PlayerHealth = Attributes->Health;
+    SaveData->PlayerMaxHealth = Attributes->MaxHealth;
+    SaveData->PlayerMana = Attributes->Mana;
+    SaveData->PlayerMaxMana = Attributes->MaxMana;
+    SaveData->bSlimeHuntAccepted = QuestLog->bSlimeHuntAccepted;
+    SaveData->bSlimeHuntCompleted = QuestLog->bSlimeHuntCompleted;
+    SaveData->SlimesDefeated = QuestLog->SlimesDefeated;
+
+    return UGameplayStatics::SaveGameToSlot(SaveData, TEXT("EchoOfEther_Player"), 0);
+}
+
+bool AEtherPlayerCharacter::LoadProgress()
+{
+    if (!Attributes || !QuestLog ||
+        !UGameplayStatics::DoesSaveGameExist(TEXT("EchoOfEther_Player"), 0))
+        return false;
+
+    USaveGame* LoadedObject = UGameplayStatics::LoadGameFromSlot(TEXT("EchoOfEther_Player"), 0);
+    const UEtherSaveGame* SaveData = Cast<UEtherSaveGame>(LoadedObject);
+    if (!SaveData) return false;
+
+    Attributes->Level = FMath::Max(1, SaveData->PlayerLevel);
+    Attributes->Experience = FMath::Max(0, SaveData->PlayerExperience);
+    Attributes->MaxHealth = FMath::Max(1.0f, SaveData->PlayerMaxHealth);
+    Attributes->Health = FMath::Clamp(SaveData->PlayerHealth, 1.0f, Attributes->MaxHealth);
+    Attributes->MaxMana = FMath::Max(1.0f, SaveData->PlayerMaxMana);
+    Attributes->Mana = FMath::Clamp(SaveData->PlayerMana, 0.0f, Attributes->MaxMana);
+    QuestLog->RestoreQuestState(SaveData->bSlimeHuntAccepted,
+        SaveData->bSlimeHuntCompleted, SaveData->SlimesDefeated);
+    SetActorLocationAndRotation(SaveData->PlayerLocation, SaveData->PlayerRotation,
+        false, nullptr, ETeleportType::TeleportPhysics);
+    Attributes->OnAttributesChanged.Broadcast();
+    return true;
 }
