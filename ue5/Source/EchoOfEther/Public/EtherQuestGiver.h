@@ -14,6 +14,7 @@ class ECHOOFETHER_API AEtherQuestGiver : public AActor
 
 public:
     AEtherQuestGiver();
+    virtual void OnConstruction(const FTransform& Transform) override;
 
     UFUNCTION(BlueprintCallable, Category="RPG|Interaction")
     bool Interact(AEtherPlayerCharacter* Player);
