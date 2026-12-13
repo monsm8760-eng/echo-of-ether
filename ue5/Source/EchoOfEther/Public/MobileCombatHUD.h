@@ -29,6 +29,7 @@ private:
     void OnQuestPressed();
 
     UButton* MakeActionButton(const FText& Label, const FVector2D& Position, const FVector2D& Size);
+    UFUNCTION()
     void RefreshQuestStatus();
 
     UPROPERTY(Transient)
