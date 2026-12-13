@@ -41,6 +41,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="RPG|Save")
     bool LoadProgress();
 
+    UFUNCTION(BlueprintCallable, Category="RPG|Interaction")
+    void Interact();
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float BaseMoveSpeed = 500.0f;
 
