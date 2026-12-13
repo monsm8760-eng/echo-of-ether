@@ -1,14 +1,22 @@
 import * as THREE from '../../three.module.js';
 
 const mat=(color,roughness=.9)=>new THREE.MeshStandardMaterial({color,roughness});
-const makeMesh=(geo,material,x,y,z,parent)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+
+function groundTexture(){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#667b4d';ctx.fillRect(0,0,512,512);
+ for(let i=0;i<18000;i++){const x=Math.random()*512,y=Math.random()*512,r=.4+Math.random()*2.2;ctx.fillStyle=Math.random()>.52?'rgba(181,170,112,.13)':'rgba(24,49,35,.16)';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+ for(let i=0;i<150;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle='rgba(190,190,130,.13)';ctx.lineWidth=1+Math.random()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.random()*12-6,y+Math.random()*16);ctx.stroke();}
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(8,8);tex.anisotropy=8;return tex;
+}
+\nconst makeMesh=(geo,material,x,y,z,parent)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 export function createWorld(scene){
  const world={colliders:[],interactables:[],enemies:[],portals:[],zone:'Изумрудная долина'};
  scene.background=new THREE.Color(0x91b6bb);scene.fog=new THREE.Fog(0x91b6bb,42,145);
  const hemi=new THREE.HemisphereLight(0xc9e9ed,0x43513d,2.0);scene.add(hemi);
  const sun=new THREE.DirectionalLight(0xffe3b3,2.4);sun.position.set(-25,38,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
  const ground=makeMesh(new THREE.PlaneGeometry(180,180,1,1),mat(0x526c4c),0,0,0,scene);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
- const terrain=new THREE.Mesh(new THREE.PlaneGeometry(180,180,90,90),new THREE.MeshStandardMaterial({color:0x617b55,roughness:1,flatShading:true}));terrain.rotation.x=-Math.PI/2;terrain.position.y=-.04;const p=terrain.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,Math.sin(x*.12)*.38+Math.cos(y*.1)*.42+Math.sin((x+y)*.06)*.25);}terrain.geometry.computeVertexNormals();scene.add(terrain);ground.visible=false;
+ const terrain=new THREE.Mesh(new THREE.PlaneGeometry(180,180,90,90),new THREE.MeshStandardMaterial({map:groundTexture(),color:0xffffff,roughness:1,flatShading:true}));terrain.rotation.x=-Math.PI/2;terrain.position.y=-.04;const p=terrain.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,Math.sin(x*.12)*.38+Math.cos(y*.1)*.42+Math.sin((x+y)*.06)*.25);}terrain.geometry.computeVertexNormals();scene.add(terrain);ground.visible=false;
  const water=makeMesh(new THREE.PlaneGeometry(30,180),new THREE.MeshStandardMaterial({color:0x3b9ca9,transparent:true,opacity:.78,roughness:.25,metalness:.1}),-27,.08,0,scene);water.rotation.x=-Math.PI/2;water.rotation.z=.18;
  const rockMat=mat(0x66716d),bark=mat(0x554235),leafA=mat(0x315e4c),leafB=mat(0x47765a),stone=mat(0x777d78),glow= new THREE.MeshStandardMaterial({color:0x64d8dc,emissive:0x1b9aa8,emissiveIntensity:1.8});
  // distant ridges
