@@ -10,36 +10,36 @@ class ECHOOFETHER_API UEtherSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     FVector PlayerLocation = FVector::ZeroVector;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     FRotator PlayerRotation = FRotator::ZeroRotator;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     int32 PlayerLevel = 1;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     int32 PlayerExperience = 0;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     float PlayerHealth = 100.0f;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     float PlayerMaxHealth = 100.0f;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     float PlayerMana = 100.0f;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     float PlayerMaxMana = 100.0f;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     bool bSlimeHuntAccepted = false;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     bool bSlimeHuntCompleted = false;
 
-    UPROPERTY()
+    UPROPERTY(SaveGame)
     int32 SlimesDefeated = 0;
 };
