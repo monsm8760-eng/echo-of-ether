@@ -10,7 +10,7 @@ export class Game{
   this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;
   this.world=createWorld(this.scene);this.state=this.load();this.classId=this.state.classId||'warrior';this.hero=createHero(this.scene,this.classId);this.hero.position.set(this.state.x||0,0,this.state.z||7);
   this.stats={...CLASSES[this.classId]};this.state.hp=clamp(this.state.hp??this.stats.hp,1,this.stats.hp);this.state.mp=clamp(this.state.mp??this.stats.mp,0,this.stats.mp);
-  this.keys={};this.move={x:0,z:0};this.yaw=0;this.pitch=.22;this.last=performance.now();this.attackCd=0;this.skillCd=0;this.dodgeTime=0;this.toastTimer=0;this.near=null;this.dialogueStep=0;this.panel=null;this.drag=null;this.running=true;
+  this.keys={};this.move={x:0,z:0};this.yaw=0;this.pitch=.22;this.last=performance.now();this.attackCd=0;this.hitCooldown=0;this.skillCd=0;this.dodgeTime=0;this.toastTimer=0;this.near=null;this.dialogueStep=0;this.panel=null;this.drag=null;this.running=true;
   this.bind();this.renderHUD();this.updateQuest();this.animate=this.animate.bind(this);requestAnimationFrame(this.animate);
  }
  load(){try{return JSON.parse(localStorage.getItem('echoEtherRebirthSave'))||{level:1,xp:0,gold:25,inventory:{},kills:0,quest:0};}catch{return {level:1,xp:0,gold:25,inventory:{},kills:0,quest:0};}}
@@ -20,7 +20,7 @@ export class Game{
   this.renderer.setSize(innerWidth,innerHeight);
   addEventListener('keydown',e=>{this.keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')this.interact();if(e.code==='Space'&&!e.repeat)this.attack();if(e.code==='ShiftLeft')this.dodge();});
   addEventListener('keyup',e=>this.keys[e.code]=false);
-  this.canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){this.drag={x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);}});
+  this.canvas.addEventListener('pointerdown',e=>{this.drag={x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);});
   this.canvas.addEventListener('pointermove',e=>{if(this.drag){this.yaw-=(e.clientX-this.drag.x)*.006;this.pitch=clamp(this.pitch+(e.clientY-this.drag.y)*.002,-.05,.6);this.drag={x:e.clientX,y:e.clientY};}});
   this.canvas.addEventListener('pointerup',()=>this.drag=null);
   $('attack-btn').onclick=()=>this.attack();$('skill-btn').onclick=()=>this.skill();$('dodge-btn').onclick=()=>this.dodge();$('interact-btn').onclick=()=>this.interact();
@@ -43,7 +43,7 @@ export class Game{
  input(){let x=this.move.x,z=this.move.z;if(this.keys.KeyA||this.keys.ArrowLeft)x-=1;if(this.keys.KeyD||this.keys.ArrowRight)x+=1;if(this.keys.KeyW||this.keys.ArrowUp)z-=1;if(this.keys.KeyS||this.keys.ArrowDown)z+=1;const l=Math.hypot(x,z);return l>1?{x:x/l,z:z/l}:{x,z};}
  moveHero(dt){
   const v=this.input(),moving=Math.hypot(v.x,v.z)>.08;this.hero.userData.moving=moving;
-  if(moving){const forward=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw)),right=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));const dir=forward.multiplyScalar(v.z).add(right.multiplyScalar(v.x)).normalize();const speed=this.dodgeTime>0?13:6.4;this.hero.position.addScaledVector(dir,speed*dt);this.hero.rotation.y=Math.atan2(dir.x,dir.z);}
+  if(moving){const forward=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw)),right=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));const dir=forward.multiplyScalar(-v.z).add(right.multiplyScalar(v.x)).normalize();const speed=this.dodgeTime>0?13:6.4;this.hero.position.addScaledVector(dir,speed*dt);this.hero.rotation.y=Math.atan2(dir.x,dir.z);}
   this.hero.position.x=clamp(this.hero.position.x,-78,78);this.hero.position.z=clamp(this.hero.position.z,-78,78);
   if(this.dodgeTime>0)this.dodgeTime-=dt;
  }
@@ -57,10 +57,12 @@ export class Game{
   if(!this.near){this.toast('Подойди ближе к объекту');return;}
   const o=this.near;
   if(o.type==='npc'){
-   if(this.state.quest===0){this.state.quest=1;this.toast('Элиан: Долину захватили эфирные слизни. Одолей трёх, и путь откроется.');}
+   if(this.state.quest===0){this.state.quest=1;this.toast('Элиан: Долину захватили эфирные слизни. Одолей трёх, и я открою путь к Стражу врат.');}
    else if(this.state.quest===1){this.toast('Элиан: Осталось победить ещё '+Math.max(0,3-this.state.kills)+' слизней.');}
-   else if(this.state.quest===2){this.state.quest=3;this.state.gold+=80;this.gainXP(120);this.toast('Задание выполнено! Элиан наградил тебя: 80 ◈ и 120 опыта.');}
-   else this.toast('Элиан: Древние врата ведут к затонувшему лесу. Мы ещё восстановим путь.');
+   else if(this.state.quest===2){this.state.quest=3;this.state.gold+=80;this.gainXP(120);const boss=this.world.enemies.find(e=>e.boss);if(boss){boss.dormant=false;boss.group.visible=true;}this.toast('Задание выполнено! +80 ◈, +120 опыта. Страж врат пробудился!');}
+   else if(this.state.quest===3){this.toast('Элиан: Страж охраняет врата на востоке руин. Победи его!');}
+   else if(this.state.quest===4){this.state.quest=5;this.state.gold+=150;this.gainXP(250);this.toast('Долина спасена! +150 ◈, +250 опыта. Врата открыты.');}
+   else this.toast('Элиан: Ты вернул надежду Изумрудной долине. Впереди ждут новые земли.');
    this.updateQuest();this.renderHUD();
   }else if(o.type==='herb'||o.type==='crystal'){
    o.used=true;o.object.visible=false;const key=o.type==='herb'?'Лунная трава':'Кристалл эфира';this.state.inventory[key]=(this.state.inventory[key]||0)+1;this.toast('Получено: '+key);this.renderHUD();this.save();
@@ -70,18 +72,18 @@ export class Game{
   if(this.attackCd>0)return;this.attackCd=.52;const target=this.closestEnemy(3.8);this.hero.userData.weapon.rotation.x=-.9;setTimeout(()=>{if(this.hero?.userData.weapon)this.hero.userData.weapon.rotation.x=0;},150);
   if(target){const dmg=this.stats.damage+(this.classId==='warrior'?4:0);target.hp-=dmg;this.floatText('-'+dmg,target.group.position);if(target.hp<=0)this.kill(target);}
  }
- closestEnemy(range){let t=null,d0=range;for(const e of this.world.enemies){if(!e.alive)continue;const d=Math.hypot(e.group.position.x-this.hero.position.x,e.group.position.z-this.hero.position.z);if(d<d0){d0=d;t=e;}}return t;}
+ closestEnemy(range){let t=null,d0=range;for(const e of this.world.enemies){if(!e.alive||e.dormant)continue;const d=Math.hypot(e.group.position.x-this.hero.position.x,e.group.position.z-this.hero.position.z);if(d<d0){d0=d;t=e;}}return t;}
  skill(){
   if(this.skillCd>0||this.state.mp<18){this.toast('Недостаточно эфира или умение перезаряжается');return;}this.skillCd=4.5;this.state.mp-=18;const target=this.closestEnemy(8);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.08,8,36),new THREE.MeshBasicMaterial({color:0x8de5ee,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.copy(this.hero.position);ring.position.y=.12;this.scene.add(ring);setTimeout(()=>this.scene.remove(ring),500);
   if(target){const dmg=this.stats.damage*1.8;target.hp-=dmg;this.floatText('-'+Math.round(dmg),target.group.position);if(target.hp<=0)this.kill(target);}this.renderHUD();
  }
  dodge(){if(this.dodgeTime>0)return;this.dodgeTime=.24;this.toast('Рывок');}
- kill(e){e.alive=false;e.group.visible=false;e.respawn=12;this.state.gold+=5;this.gainXP(22);this.state.kills++;if(this.state.quest===1&&this.state.kills>=3)this.state.quest=2;this.toast('Победа над слизнем · +22 опыта · +5 ◈');this.updateQuest();this.renderHUD();this.save();}
+ kill(e){e.alive=false;e.group.visible=false;e.respawn=e.boss?0:12;this.state.gold+=e.boss?50:5;this.gainXP(e.boss?160:22);this.state.kills++;if(e.boss){this.state.inventory['Ядро врат']=(this.state.inventory['Ядро врат']||0)+1;if(this.state.quest===3)this.state.quest=4;this.toast('Страж врат повержен! +160 опыта · +50 ◈ · Ядро врат');}else{if(this.state.quest===1&&this.state.kills>=3)this.state.quest=2;this.toast('Победа над слизнем · +22 опыта · +5 ◈');}this.updateQuest();this.renderHUD();this.save();}
  gainXP(n){this.state.xp+=n;while(this.state.xp>=this.state.level*100){this.state.xp-=this.state.level*100;this.state.level++;this.state.hp=this.stats.hp;this.state.mp=this.stats.mp;this.toast('Новый уровень: '+this.state.level+'!');}}
  floatText(text,pos){const el=document.createElement('div');el.className='damage-float';el.textContent=text;document.body.appendChild(el);const v=pos.clone();v.y+=1.5;v.project(this.camera);el.style.left=((v.x*.5+.5)*innerWidth)+'px';el.style.top=((-v.y*.5+.5)*innerHeight)+'px';setTimeout(()=>el.remove(),650);}
  toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>t.classList.remove('show'),2500);}
- updateQuest(){const q=this.state.quest||0;$('quest-title').textContent=q===0?'Голос у древнего моста':q===1?'Очистить долину':'Возвращение к Элиану';$('quest-copy').textContent=q===0?'Найди хранителя Элиана возле древних руин.':q===1?'Победи эфирных слизней: '+Math.min(3,this.state.kills)+' / 3.':q===2?'Вернись к хранителю и получи награду.':'Долина очищена. Врата ждут своего часа.';$('quest-fill').style.width=(q===0?0:q===1?Math.min(100,this.state.kills/3*100):100)+'%';}
+ updateQuest(){const q=this.state.quest||0;$('quest-title').textContent=q===0?'Голос у древнего моста':q===1?'Очистить долину':q===2?'Возвращение к Элиану':q===3?'Страж запечатанных врат':q===4?'Последний разговор':'Долина спасена';$('quest-copy').textContent=q===0?'Найди хранителя Элиана возле древних руин.':q===1?'Победи эфирных слизней: '+Math.min(3,this.state.kills)+' / 3.':q===2?'Вернись к хранителю и получи награду.':q===3?'Отыщи и победи Стража врат у восточных руин.':q===4?'Вернись к Элиану за последней наградой.':'Основная история первой долины завершена.';$('quest-fill').style.width=(q===0?0:q===1?Math.min(100,this.state.kills/3*100):q===2?85:q===3?98:100)+'%';}
  renderHUD(){const hp=this.state.hp??this.stats.hp,mp=this.state.mp??this.stats.mp;$('hero-name').textContent=this.state.name||CLASSES[this.classId].name;$('hero-level').textContent='Ур. '+this.state.level;$('hp-fill').style.width=hp/this.stats.hp*100+'%';$('mp-fill').style.width=mp/this.stats.mp*100+'%';$('hp-text').textContent=Math.round(hp)+' / '+this.stats.hp+' HP';$('mp-text').textContent=Math.round(mp)+' / '+this.stats.mp+' MP';$('xp-fill').style.width=this.state.xp/(this.state.level*100)*100+'%';$('gold').textContent=this.state.gold;}
  openPanel(type){this.panel=type;$('panel').classList.remove('hidden');const c=$('panel-content');const inv=this.state.inventory;
   if(type==='character')c.innerHTML=`<h2>Персонаж</h2><p>${CLASSES[this.classId].name} · Уровень ${this.state.level}</p><div class="stat-grid"><div class="stat">❤ ${this.stats.hp}<span>Здоровье</span></div><div class="stat">✧ ${this.stats.mp}<span>Эфир</span></div><div class="stat">⚔ ${this.stats.damage}<span>Сила атаки</span></div><div class="stat">⬡ ${this.stats.def}<span>Защита</span></div></div><h3>Путь героя</h3><p>Опыт: ${this.state.xp} / ${this.state.level*100}. Побеждено существ: ${this.state.kills}.</p>`;
@@ -91,10 +93,11 @@ export class Game{
   if(type==='inventory'){const a=$('craft-potion'),b=$('craft-mana');a.onclick=()=>this.craft('potion');b.onclick=()=>this.craft('mana');}
  }
  craft(which){const inv=this.state.inventory,herb=inv['Лунная трава']||0,crystal=inv['Кристалл эфира']||0;if(which==='potion'&&herb>=2&&crystal>=1){inv['Лунная трава']-=2;inv['Кристалл эфира']--;this.state.hp=Math.min(this.stats.hp,this.state.hp+45);this.toast('Эфирное зелье приготовлено: +45 HP');}else if(which==='mana'&&herb>=1&&crystal>=2){inv['Лунная трава']--;inv['Кристалл эфира']-=2;this.state.mp=Math.min(this.stats.mp,this.state.mp+35);this.toast('Настой эфира приготовлен: +35 MP');}else this.toast('Не хватает материалов');this.openPanel('inventory');this.renderHUD();this.save();}
+ respawnHero(){this.state.gold=Math.max(0,this.state.gold-10);this.state.hp=this.stats.hp;this.state.mp=this.stats.mp;this.hero.position.set(0,0,7);this.hitCooldown=2;this.toast('Ты вернулся к древнему мосту. Потеряно 10 ◈.');this.renderHUD();this.save();}
  update(dt,t){
   this.moveHero(dt);this.near=this.nearest();const box=$('interaction');
   if(this.near){box.classList.remove('hidden');$('interaction-title').textContent=this.near.name;$('interaction-copy').textContent=this.near.hint+' · E';}else box.classList.add('hidden');
-  for(const e of this.world.enemies){if(!e.alive){e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.maxHp;e.group.visible=true;}continue;}const dx=this.hero.position.x-e.group.position.x,dz=this.hero.position.z-e.group.position.z,d=Math.hypot(dx,dz);if(d<9&&d>1.3){e.group.position.x+=dx/d*dt*1.5;e.group.position.z+=dz/d*dt*1.5;e.group.rotation.y=Math.atan2(dx,dz);}if(d<1.7){e.attackTimer-=dt;if(e.attackTimer<=0){e.attackTimer=1.3;this.state.hp=Math.max(1,this.state.hp-Math.max(2,e.damage-this.stats.def));this.renderHUD();}}e.group.position.y=.04+Math.sin(t*.004+e.x)*.08;}
+  for(const e of this.world.enemies){if(!e.alive){e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.maxHp;e.group.visible=true;}continue;}const dx=this.hero.position.x-e.group.position.x,dz=this.hero.position.z-e.group.position.z,d=Math.hypot(dx,dz);if(d<9&&d>1.3){e.group.position.x+=dx/d*dt*1.5;e.group.position.z+=dz/d*dt*1.5;e.group.rotation.y=Math.atan2(dx,dz);}if(d<1.9&&this.hitCooldown<=0){e.attackTimer-=dt;if(e.attackTimer<=0){e.attackTimer=e.boss?1.5:1.3;this.hitCooldown=.45;this.state.hp=Math.max(0,this.state.hp-Math.max(2,e.damage-this.stats.def));if(this.state.hp<=0)this.respawnHero();this.renderHUD();}}e.group.position.y=.04+Math.sin(t*.004+(e.x||0))*.08;}
   for(const o of this.world.interactables)if(o.object?.userData.float)o.object.rotation.y+=dt*.5;
   this.attackCd=Math.max(0,this.attackCd-dt);this.skillCd=Math.max(0,this.skillCd-dt);
  }
