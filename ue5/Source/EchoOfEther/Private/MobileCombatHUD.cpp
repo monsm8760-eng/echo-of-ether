@@ -38,7 +38,7 @@ UButton* UMobileCombatHUD::MakeActionButton(const FText& Label, const FVector2D&
     Button->SetBackgroundColor(FLinearColor(0.10f, 0.16f, 0.24f, 0.88f));
 
     UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Button);
-    Slot->SetAnchors(FAnchors(1.0f, 1.0f));
+    Slot->SetAnchors(FAnchors(1.0f, 1.0f, 1.0f, 1.0f));
     Slot->SetAlignment(FVector2D(1.0f, 1.0f));
     Slot->SetPosition(Position);
     Slot->SetSize(Size);
