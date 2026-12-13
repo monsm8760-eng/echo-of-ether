@@ -44,6 +44,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="RPG|Vitals")
     float RestoreMana(float Amount);
 
+    UFUNCTION(BlueprintCallable, Category="RPG|Vitals")
+    bool SpendMana(float Amount);
+
     UFUNCTION(BlueprintCallable, Category="RPG|Progression")
     void AddExperience(int32 Amount);
 

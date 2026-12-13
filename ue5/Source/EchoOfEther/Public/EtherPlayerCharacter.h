@@ -7,6 +7,7 @@
 class USpringArmComponent;
 class UCameraComponent;
 class URPGAttributeComponent;
+class URPGCombatComponent;
 
 UCLASS()
 class ECHOOFETHER_API AEtherPlayerCharacter : public ACharacter
@@ -26,6 +27,9 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
     TObjectPtr<URPGAttributeComponent> Attributes;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+    TObjectPtr<URPGCombatComponent> Combat;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float BaseMoveSpeed = 500.0f;
