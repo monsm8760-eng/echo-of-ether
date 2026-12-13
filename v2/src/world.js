@@ -30,6 +30,14 @@ export function createWorld(scene){
  for(let i=0;i<8;i++){const x=(Math.random()-.5)*60,z=(Math.random()-.5)*60;if(Math.hypot(x,z)<14)continue;const crystal=makeMesh(new THREE.OctahedronGeometry(.65),glow,x,.75,z,scene);crystal.scale.set(.7,1.8,.7);world.interactables.push({type:'crystal',name:'Кристалл эфира',hint:'Добыть',x,z,object:crystal,used:false});}
  // slimes, harmless until approached
  for(let i=0;i<9;i++){const x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.hypot(x,z)<12)continue;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const body=makeMesh(new THREE.SphereGeometry(.72,16,12),new THREE.MeshStandardMaterial({color:i%2?0x64b6a1:0x7795c8,roughness:.45}),0,.65,0,g);body.scale.y=.8;const eyeMat=mat(0x152333);makeMesh(new THREE.SphereGeometry(.09,8,8),eyeMat,-.23,.82,.58,g);makeMesh(new THREE.SphereGeometry(.09,8,8),eyeMat,.23,.82,.58,g);world.enemies.push({name:'Эфирный слизень',group:g,hp:38,maxHp:38,damage:7,x,z,alive:true,attackTimer:0,respawn:0});}
+ // ancient gate guardian boss, awakened after the valley quest
+ const boss=new THREE.Group();boss.position.set(28,0,-34);scene.add(boss);
+ const bossBody=makeMesh(new THREE.SphereGeometry(1.35,16,12),mat(0x465b68),0,1.55,0,boss);bossBody.scale.set(1,1.25,.9);
+ makeMesh(new THREE.BoxGeometry(1.7,.45,.8),mat(0x647b83),0,2.25,0,boss);
+ makeMesh(new THREE.ConeGeometry(.35,1.1,7),mat(0xb68b55),-.8,3.05,.05,boss).rotation.z=.4;
+ makeMesh(new THREE.ConeGeometry(.35,1.1,7),mat(0xb68b55),.8,3.05,.05,boss).rotation.z=-.4;
+ const bossEye=mat(0x9be8e4);makeMesh(new THREE.SphereGeometry(.14,8,8),bossEye,-.38,1.9,.92,boss);makeMesh(new THREE.SphereGeometry(.14,8,8),bossEye,.38,1.9,.92,boss);
+ boss.visible=false;world.enemies.push({name:'Страж врат',group:boss,hp:260,maxHp:260,damage:16,x:28,z:-34,alive:true,dormant:true,boss:true,attackTimer:1.2,respawn:0});
  // grass flecks
  const grassMat=mat(0x78935d);for(let i=0;i<280;i++){const x=(Math.random()-.5)*130,z=(Math.random()-.5)*130;if(Math.hypot(x,z)<10)continue;const h=.25+Math.random()*.45;const blade=makeMesh(new THREE.ConeGeometry(.045,h,4),grassMat,x,h/2,z,scene);blade.rotation.z=(Math.random()-.5)*.3;}
  return world;
