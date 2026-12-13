@@ -16,6 +16,12 @@ AEtherQuestGiver::AEtherQuestGiver()
     InteractionArea->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 }
 
+void AEtherQuestGiver::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+    if (InteractionArea) InteractionArea->SetSphereRadius(InteractionRadius);
+}
+
 bool AEtherQuestGiver::Interact(AEtherPlayerCharacter* Player)
 {
     if (!IsValid(Player)) return false;
