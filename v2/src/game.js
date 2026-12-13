@@ -10,11 +10,11 @@ export class Game{
   this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;
   this.world=createWorld(this.scene);this.state=this.load();this.classId=this.state.classId||'warrior';this.hero=createHero(this.scene,this.classId);this.hero.position.set(this.state.x||0,0,this.state.z||7);
   this.stats={...CLASSES[this.classId]};this.state.hp=clamp(this.state.hp??this.stats.hp,1,this.stats.hp);this.state.mp=clamp(this.state.mp??this.stats.mp,0,this.stats.mp);
-  this.keys={};this.move={x:0,z:0};this.yaw=0;this.pitch=.22;this.last=performance.now();this.attackCd=0;this.hitCooldown=0;this.skillCd=0;this.dodgeTime=0;this.toastTimer=0;this.near=null;this.dialogueStep=0;this.panel=null;this.drag=null;this.running=true;
+  this.keys={};this.move={x:0,z:0};this.yaw=0;this.pitch=.22;this.last=performance.now();this.attackCd=0;this.hitCooldown=0;this.skillCd=0;this.dodgeTime=0;this.toastTimer=0;this.effects=[];this.near=null;this.dialogueStep=0;this.panel=null;this.drag=null;this.running=true;
   this.bind();this.renderHUD();this.updateQuest();this.animate=this.animate.bind(this);requestAnimationFrame(this.animate);
  }
  load(){try{return JSON.parse(localStorage.getItem('echoEtherRebirthSave'))||{level:1,xp:0,gold:25,inventory:{},kills:0,quest:0};}catch{return {level:1,xp:0,gold:25,inventory:{},kills:0,quest:0};}}
- save(){this.state.x=this.hero.position.x;this.state.z=this.hero.position.z;this.state.classId=this.classId;localStorage.setItem('echoEtherRebirthSave',JSON.stringify(this.state));}
+ save(){this.state.x=this.hero.position.x;this.state.z=this.hero.position.z;this.state.classId=this.classId;try{localStorage.setItem('echoEtherRebirthSave',JSON.stringify(this.state));}catch(error){this.toast('Автосохранение недоступно в этом режиме браузера');}}
  bind(){
   addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
   this.renderer.setSize(innerWidth,innerHeight);
@@ -22,7 +22,7 @@ export class Game{
   addEventListener('keyup',e=>this.keys[e.code]=false);
   this.canvas.addEventListener('pointerdown',e=>{this.drag={x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);});
   this.canvas.addEventListener('pointermove',e=>{if(this.drag){this.yaw-=(e.clientX-this.drag.x)*.006;this.pitch=clamp(this.pitch+(e.clientY-this.drag.y)*.002,-.05,.6);this.drag={x:e.clientX,y:e.clientY};}});
-  this.canvas.addEventListener('pointerup',()=>this.drag=null);
+  this.canvas.addEventListener('pointerup',e=>{if(this.drag&&Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)<7)this.attack();this.drag=null;});
   $('attack-btn').onclick=()=>this.attack();$('skill-btn').onclick=()=>this.skill();$('dodge-btn').onclick=()=>this.dodge();$('interact-btn').onclick=()=>this.interact();
   document.querySelectorAll('.quick-menu button').forEach(b=>b.onclick=()=>this.openPanel(b.dataset.panel));
   $('panel-close').onclick=()=>{$('panel').classList.add('hidden');this.panel=null;};
@@ -76,15 +76,29 @@ export class Game{
    o.used=true;o.object.visible=false;const key=o.type==='herb'?'Лунная трава':'Кристалл эфира';this.state.inventory[key]=(this.state.inventory[key]||0)+1;this.toast('Получено: '+key);this.renderHUD();this.save();
   }else if(o.type==='portal'){this.toast('Врата запечатаны. Продолжение откроется после восстановления долины.');}
  }
+ spawnCombatEffect(target,color=0x9debf0,power=1){
+  const group=new THREE.Group();group.position.copy(target);group.position.y+=.75;this.scene.add(group);
+  const material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.72*power,.045*power,7,32),material);ring.rotation.x=Math.PI/2;group.add(ring);
+  const shards=[];
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.09*power),material);mesh.position.set(Math.cos(a)*.35*power,.05,Math.sin(a)*.35*power);group.add(mesh);shards.push({mesh,vx:Math.cos(a)*(2+Math.random())*power,vy:(1+Math.random()*2)*power,vz:Math.sin(a)*(2+Math.random())*power});}
+  this.effects.push({group,ring,shards,life:.34,max:.34});
+ }
+ updateEffects(dt){
+  for(let i=this.effects.length-1;i>=0;i--){const fx=this.effects[i];fx.life-=dt;const k=Math.max(0,fx.life/fx.max);fx.ring.scale.setScalar(1+(1-k)*1.8);fx.ring.material.opacity=k;
+   for(const p of fx.shards){p.mesh.position.x+=p.vx*dt;p.mesh.position.y+=p.vy*dt;p.mesh.position.z+=p.vz*dt;p.vy-=8*dt;p.mesh.rotation.x+=dt*8;p.mesh.rotation.y+=dt*6;}
+   if(fx.life<=0){this.scene.remove(fx.group);fx.ring.geometry.dispose();fx.ring.material.dispose();for(const p of fx.shards)p.mesh.geometry.dispose();this.effects.splice(i,1);}
+  }
+ }
  attack(){
   if(this.attackCd>0)return;this.attackCd=.52;const target=this.closestEnemy(3.8);this.hero.userData.weapon.rotation.x=-.9;setTimeout(()=>{if(this.hero?.userData.weapon)this.hero.userData.weapon.rotation.x=0;},150);
-  if(target){const dmg=this.stats.damage+(this.classId==='warrior'?4:0);target.hp-=dmg;this.floatText('-'+dmg,target.group.position);if(target.hp<=0)this.kill(target);}
+  if(target){const dmg=this.stats.damage+(this.classId==='warrior'?4:0);target.hp-=dmg;this.spawnCombatEffect(target.group.position,0xb7f3f0,1);const dx=target.group.position.x-this.hero.position.x,dz=target.group.position.z-this.hero.position.z,dist=Math.hypot(dx,dz)||1;target.group.position.x+=dx/dist*.42;target.group.position.z+=dz/dist*.42;this.floatText('-'+dmg,target.group.position);if(target.hp<=0)this.kill(target);}
  }
  closestEnemy(range){let t=null,d0=range;for(const e of this.world.enemies){if(!e.alive||e.dormant)continue;const d=Math.hypot(e.group.position.x-this.hero.position.x,e.group.position.z-this.hero.position.z);if(d<d0){d0=d;t=e;}}return t;}
  skill(){
   if(this.skillCd>0||this.state.mp<18){this.toast('Недостаточно эфира или умение перезаряжается');return;}this.skillCd=4.5;this.state.mp-=18;const target=this.closestEnemy(8);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.08,8,36),new THREE.MeshBasicMaterial({color:0x8de5ee,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.copy(this.hero.position);ring.position.y=.12;this.scene.add(ring);setTimeout(()=>this.scene.remove(ring),500);
-  if(target){const dmg=this.stats.damage*1.8;target.hp-=dmg;this.floatText('-'+Math.round(dmg),target.group.position);if(target.hp<=0)this.kill(target);}this.renderHUD();
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.2,.085,8,40),new THREE.MeshBasicMaterial({color:0x8de5ee,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.copy(this.hero.position);ring.position.y=.12;this.scene.add(ring);this.effects.push({group:ring,ring,shards:[],life:.5,max:.5});
+  if(target){const dmg=this.stats.damage*1.8;target.hp-=dmg;this.spawnCombatEffect(target.group.position,0x9c9bff,1.7);this.floatText('-'+Math.round(dmg),target.group.position);if(target.hp<=0)this.kill(target);}this.renderHUD();
  }
  dodge(){if(this.dodgeTime>0)return;this.dodgeTime=.24;this.toast('Рывок');}
  kill(e){e.alive=false;e.group.visible=false;e.respawn=e.boss?0:12;this.state.gold+=e.boss?50:5;this.gainXP(e.boss?160:22);this.state.kills++;if(e.boss){this.state.inventory['Ядро врат']=(this.state.inventory['Ядро врат']||0)+1;if(this.state.quest===3)this.state.quest=4;this.toast('Страж врат повержен! +160 опыта · +50 ◈ · Ядро врат');}else{if(this.state.quest===1&&this.state.kills>=3)this.state.quest=2;this.toast('Победа над слизнем · +22 опыта · +5 ◈');}this.updateQuest();this.renderHUD();this.save();}
@@ -107,7 +121,7 @@ export class Game{
   if(this.near){box.classList.remove('hidden');$('interaction-title').textContent=this.near.name;$('interaction-copy').textContent=this.near.hint+' · E';}else box.classList.add('hidden');
   for(const e of this.world.enemies){if(!e.alive){e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.maxHp;e.group.visible=true;}continue;}const dx=this.hero.position.x-e.group.position.x,dz=this.hero.position.z-e.group.position.z,d=Math.hypot(dx,dz);if(d<9&&d>1.3){e.group.position.x+=dx/d*dt*1.5;e.group.position.z+=dz/d*dt*1.5;e.group.rotation.y=Math.atan2(dx,dz);}if(d<1.9&&this.hitCooldown<=0){e.attackTimer-=dt;if(e.attackTimer<=0){e.attackTimer=e.boss?1.5:1.3;this.hitCooldown=.45;this.state.hp=Math.max(0,this.state.hp-Math.max(2,e.damage-this.stats.def));if(this.state.hp<=0)this.respawnHero();this.renderHUD();}}e.group.position.y=.04+Math.sin(t*.004+(e.x||0))*.08;}
   for(const o of this.world.interactables)if(o.object?.userData.float)o.object.rotation.y+=dt*.5;
-  this.attackCd=Math.max(0,this.attackCd-dt);this.skillCd=Math.max(0,this.skillCd-dt);
+  this.updateEffects(dt);this.attackCd=Math.max(0,this.attackCd-dt);this.skillCd=Math.max(0,this.skillCd-dt);
  }
  animate(now){if(!this.running)return;const dt=Math.min(.04,(now-this.last)/1000);this.last=now;this.update(dt,now);
   const p=this.hero.position;const target=new THREE.Vector3(p.x+Math.sin(this.yaw)*11,5.8+this.pitch*5,p.z+Math.cos(this.yaw)*11);this.camera.position.lerp(target,.12);this.camera.lookAt(p.x,p.y+1.15,p.z);
