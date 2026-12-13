@@ -1,0 +1,39 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "EtherPlayerCharacter.generated.h"
+
+class USpringArmComponent;
+class UCameraComponent;
+class URPGAttributeComponent;
+
+UCLASS()
+class ECHOOFETHER_API AEtherPlayerCharacter : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    AEtherPlayerCharacter();
+
+    virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+    TObjectPtr<USpringArmComponent> CameraBoom;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+    TObjectPtr<UCameraComponent> FollowCamera;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+    TObjectPtr<URPGAttributeComponent> Attributes;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
+    float BaseMoveSpeed = 500.0f;
+
+protected:
+    virtual void BeginPlay() override;
+    void MoveForward(float Value);
+    void MoveRight(float Value);
+    void TurnCamera(float Value);
+    void LookCamera(float Value);
+};
