@@ -5,6 +5,7 @@
 #include "MobileCombatHUD.generated.h"
 
 class UButton;
+class UTextBlock;
 
 UCLASS()
 class ECHOOFETHER_API UMobileCombatHUD : public UUserWidget
@@ -25,4 +26,8 @@ private:
     void OnDodgePressed();
 
     UButton* MakeActionButton(const FText& Label, const FVector2D& Position, const FVector2D& Size);
+    void RefreshQuestStatus();
+
+    UPROPERTY(Transient)
+    TObjectPtr<UTextBlock> QuestStatusText;
 };
