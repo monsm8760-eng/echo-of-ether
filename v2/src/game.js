@@ -39,11 +39,11 @@ export class Game{
   const end=e=>{if(e.pointerId===active){active=null;this.move.x=0;this.move.z=0;stick.style.transform='translate(0px,0px)';}};
   base.addEventListener('pointerup',end);base.addEventListener('pointercancel',end);
  }
- joyMove(e){const r=$('joystick').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),scale=Math.min(1,42/(len||1));$('stick').style.transform=`translate(${dx*scale}px,${dy*scale}px)`;this.move.x=dx/48;this.move.z=dy/48;}
- input(){let x=this.move.x,z=this.move.z;if(this.keys.KeyA||this.keys.ArrowLeft)x-=1;if(this.keys.KeyD||this.keys.ArrowRight)x+=1;if(this.keys.KeyW||this.keys.ArrowUp)z-=1;if(this.keys.KeyS||this.keys.ArrowDown)z+=1;const l=Math.hypot(x,z);return l>1?{x:x/l,z:z/l}:{x,z};}
+ joyMove(e){const r=$('joystick').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),scale=Math.min(1,42/(len||1));$('stick').style.transform=`translate(${dx*scale}px,${dy*scale}px)`;this.move.x=dx/48;this.move.z=-dy/48;}
+ input(){let x=this.move.x,z=this.move.z;if(this.keys.KeyA||this.keys.ArrowLeft)x-=1;if(this.keys.KeyD||this.keys.ArrowRight)x+=1;if(this.keys.KeyW||this.keys.ArrowUp)z+=1;if(this.keys.KeyS||this.keys.ArrowDown)z-=1;const l=Math.hypot(x,z);return l>1?{x:x/l,z:z/l}:{x,z};}
  moveHero(dt){
   const v=this.input(),moving=Math.hypot(v.x,v.z)>.08;this.hero.userData.moving=moving;
-  if(moving){const forward=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw)),right=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));const dir=forward.multiplyScalar(-v.z).add(right.multiplyScalar(v.x)).normalize();const speed=this.dodgeTime>0?13:6.4;this.hero.position.addScaledVector(dir,speed*dt);this.hero.rotation.y=Math.atan2(dir.x,dir.z);}
+  if(moving){const forward=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw)),right=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));const dir=forward.multiplyScalar(v.z).add(right.multiplyScalar(v.x)).normalize();const speed=this.dodgeTime>0?13:6.4;this.hero.position.addScaledVector(dir,speed*dt);this.hero.rotation.y=Math.atan2(dir.x,dir.z);}
   this.hero.position.x=clamp(this.hero.position.x,-78,78);this.hero.position.z=clamp(this.hero.position.z,-78,78);
   if(this.dodgeTime>0)this.dodgeTime-=dt;
  }
