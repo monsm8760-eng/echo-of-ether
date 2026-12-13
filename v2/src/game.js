@@ -43,7 +43,7 @@ export class Game{
  input(){let x=this.move.x,z=this.move.z;if(this.keys.KeyA||this.keys.ArrowLeft)x-=1;if(this.keys.KeyD||this.keys.ArrowRight)x+=1;if(this.keys.KeyW||this.keys.ArrowUp)z-=1;if(this.keys.KeyS||this.keys.ArrowDown)z+=1;const l=Math.hypot(x,z);return l>1?{x:x/l,z:z/l}:{x,z};}
  moveHero(dt){
   const v=this.input(),moving=Math.hypot(v.x,v.z)>.08;this.hero.userData.moving=moving;
-  if(moving){const forward=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw)),right=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));const dir=forward.multiplyScalar(-v.z).add(right.multiplyScalar(v.x)).normalize();const speed=this.dodgeTime>0?13:6.4;this.hero.position.addScaledVector(dir,speed*dt);this.hero.rotation.y=Math.atan2(dir.x,dir.z);}
+  if(moving){const forward=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw)),right=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));const dir=forward.multiplyScalar(v.z).add(right.multiplyScalar(v.x)).normalize();const speed=this.dodgeTime>0?13:6.4;this.hero.position.addScaledVector(dir,speed*dt);this.hero.rotation.y=Math.atan2(dir.x,dir.z);}
   this.hero.position.x=clamp(this.hero.position.x,-78,78);this.hero.position.z=clamp(this.hero.position.z,-78,78);
   if(this.dodgeTime>0)this.dodgeTime-=dt;
  }
