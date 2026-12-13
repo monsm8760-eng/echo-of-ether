@@ -1,0 +1,31 @@
+name: Validate game source
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check embedded JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, sys
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, re.I)
+          if not scripts:
+              raise SystemExit("No embedded scripts found")
+          for index, source in enumerate(scripts):
+              if not source.strip():
+                  continue
+              path = pathlib.Path(f"/tmp/echo-script-{index}.mjs")
+              path.write_text(source, encoding="utf-8")
+              subprocess.run(["node", "--check", str(path)], check=True)
+          print(f"Syntax OK: {len(scripts)} embedded script blocks")
+          PY
+      - name: Check bundled Three.js engine
+        run: test -s three.module.js
