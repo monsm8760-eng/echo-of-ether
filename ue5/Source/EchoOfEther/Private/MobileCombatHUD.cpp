@@ -109,18 +109,12 @@ void UMobileCombatHUD::RefreshQuestStatus()
     }
     else
     {
-        QuestStatusText->SetText(FText::FromString(TEXT("Нажмите «ЗАДАНИЕ», чтобы принять охоту на слизней")));
+        QuestStatusText->SetText(FText::FromString(TEXT("Найдите Хранителя Эфира и нажмите «ПОГОВОРИТЬ»")));
     }
 }
 
 void UMobileCombatHUD::OnInteractPressed()
 {
     if (AEtherPlayerCharacter* Player = Cast<AEtherPlayerCharacter>(GetOwningPlayerPawn()))
-    {
-        if (Player->QuestLog && !Player->QuestLog->IsQuestActive() &&
-            !Player->QuestLog->IsQuestCompleted())
-        {
-            Player->Interact();
-        }
-    }
+        Player->Interact();
 }
