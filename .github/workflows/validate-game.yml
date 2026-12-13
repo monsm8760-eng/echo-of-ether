@@ -35,3 +35,9 @@ jobs:
           PY
       - name: Check bundled Three.js engine
         run: test -s three.module.js
+
+      - name: Check Rebirth v2 modules
+        run: |
+          for file in v2/src/*.js; do node --check "$file"; done
+          test -s v2/index.html
+          test -s v2/styles.css
