@@ -49,6 +49,36 @@ export function createWorld(scene){
  boss.visible=false;world.enemies.push({name:'Страж врат',group:boss,hp:260,maxHp:260,damage:16,x:28,z:-34,alive:true,dormant:true,boss:true,attackTimer:1.2,respawn:0});
  // grass flecks
  const grassMat=mat(0x78935d);for(let i=0;i<280;i++){const x=(Math.random()-.5)*130,z=(Math.random()-.5)*130;if(Math.hypot(x,z)<10)continue;const h=.25+Math.random()*.45;const blade=makeMesh(new THREE.ConeGeometry(.045,h,4),grassMat,x,h/2,z,scene);blade.rotation.z=(Math.random()-.5)*.3;}
+ // Distant sanctuary skyline: layered towers, luminous windows and roof silhouettes.
+ const ivory=mat(0xc9c9b3),roof=mat(0x456b78),windowGlow=new THREE.MeshStandardMaterial({color:0xffd98b,emissive:0xd98b38,emissiveIntensity:1.05}),blueGlow=new THREE.MeshStandardMaterial({color:0x9de8e8,emissive:0x3aa9b0,emissiveIntensity:1.25});
+ const sanctuary=new THREE.Group();sanctuary.position.set(-34,0,-53);scene.add(sanctuary);
+ for(let i=0;i<9;i++){
+  const a=i/9*Math.PI*2,rad=9+(i%3)*3,x=Math.cos(a)*rad,z=Math.sin(a)*rad;
+  const h=7+(i%4)*2.5,w=2.3+(i%2)*.7;
+  makeMesh(new THREE.BoxGeometry(w,h,w),ivory,x,h/2,z,sanctuary);
+  makeMesh(new THREE.ConeGeometry(w*.83,2.7,6),roof,x,h+1.25,z,sanctuary);
+  for(let y=2;y<h-1;y+=2.6){const win=makeMesh(new THREE.BoxGeometry(.13,.72,.035),windowGlow,x,y,z+w/2+.025,sanctuary);win.castShadow=false;}
+  makeMesh(new THREE.BoxGeometry(w*1.35,.35,w*1.35),stone,x,h+.12,z,sanctuary);
+ }
+ // The world-tree landmark rises behind the distant city.
+ const tree=new THREE.Group();tree.position.set(-34,0,-70);scene.add(tree);
+ const trunk=makeMesh(new THREE.CylinderGeometry(1.05,2.15,25,12),bark,0,12.5,0,tree);trunk.rotation.z=-.08;
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2,branch=makeMesh(new THREE.CylinderGeometry(.22,.62,9,8),bark,Math.cos(a)*2.2,17+Math.sin(i*2)*2,Math.sin(a)*2,tree);branch.rotation.z=Math.cos(a)*-.72;branch.rotation.x=Math.sin(a)*.72;}
+ const canopyMat=new THREE.MeshStandardMaterial({color:0x4f967d,roughness:.88,emissive:0x123c39,emissiveIntensity:.28});
+ for(let i=0;i<16;i++){const a=i*2.399,r=2.2+(i%4)*1.15;const crown=makeMesh(new THREE.IcosahedronGeometry(3.2+(i%3)*.65,1),canopyMat,Math.cos(a)*r,20+(i%4)*2.5,Math.sin(a)*r,tree);crown.scale.y=.8;}
+ const heart=makeMesh(new THREE.OctahedronGeometry(1.1),blueGlow,0,25.5,0,tree);heart.userData.float=true;
+ // Floating islets frame the skyline and make the valley feel part of a larger realm.
+ for(let i=0;i<4;i++){const x=-48+i*18,z=-43-(i%2)*17,y=19+(i%3)*4;const island=new THREE.Group();island.position.set(x,y,z);scene.add(island);
+  const rock=makeMesh(new THREE.DodecahedronGeometry(5.2,1),rockMat,0,0,0,island);rock.scale.set(1.45,.62,1.05);
+  makeMesh(new THREE.CylinderGeometry(0,.65,4.5,7),rockMat,0,-3.1,0,island);
+  const top=makeMesh(new THREE.SphereGeometry(3.5,10,8),leafB,0,1.25,0,island);top.scale.set(1.3,.28,1);
+  for(let j=0;j<3;j++){const crystal=makeMesh(new THREE.OctahedronGeometry(.42),blueGlow,(j-1)*1.4,2.1,Math.sin(j*2)*1.1,island);crystal.scale.y=1.8;}
+ }
+ // A ceremonial approach: stone lamps and a broad stairway toward the sanctuary.
+ for(let i=0;i<8;i++){const z=-18-i*3.1,x=-4.5+(i%2)*9;const plinth=makeMesh(new THREE.BoxGeometry(.8,1.5,.8),stone,x,.75,z,scene);makeMesh(new THREE.SphereGeometry(.24,10,8),windowGlow,x,1.65,z,scene);plinth.rotation.y=(i%2)*.12;}
+ // Soft luminous motes around the ancient tree.
+ const moteMat=new THREE.MeshBasicMaterial({color:0xb8f4e8,transparent:true,opacity:.72});
+ for(let i=0;i<42;i++){const mote=makeMesh(new THREE.OctahedronGeometry(.07+Math.random()*.09),moteMat,-34+(Math.random()-.5)*24,3+Math.random()*23,-68+(Math.random()-.5)*24,scene);mote.castShadow=false;}
  return world;
 }
 function paintedTexture(base, accent, kind='cloth'){
