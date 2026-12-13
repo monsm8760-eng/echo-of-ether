@@ -42,16 +42,21 @@
 .quest{backdrop-filter:blur(12px)}
 @media(max-width:520px){#targetHUD{top:62px;width:min(220px,54vw);left:56%}#mobileHint{font-size:8px;max-width:70vw;overflow:hidden;text-overflow:ellipsis}}
 
+/* Combat pass */
+#combatReadout{position:absolute;z-index:13;top:118px;left:50%;transform:translateX(-50%);padding:6px 12px;border:1px solid #9edce566;border-radius:20px;background:#0b1725c9;color:#d9f8ff;font:700 10px Manrope;letter-spacing:1px;opacity:0;transition:opacity .15s;pointer-events:none;backdrop-filter:blur(8px)}
+#combatReadout.active{opacity:1}
+.act.dodge{background:radial-gradient(circle at 35% 25%,#718c9c,#1b2c3c 75%);border-color:#9bd4e888}
+@media(max-width:520px){#combatReadout{top:111px}}
 </style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 </head>
 <body><div id="game"></div>
 <div id="top"><div><div class="brand">ЭХО ЭФИРА</div><div class="sub">ЗАБЫТЫЙ МИР · ГЛАВА I</div></div><div class="player"><div class="avatar"></div><div><div class="name">Элиана · Странница</div><div class="level">УРОВЕНЬ 04 · ЭФИРНЫЙ МАГ</div><div class="bars"><div class="bar"><i class="hp"></i></div><div class="bar"><i class="mp"></i></div></div></div></div><div class="currency">✦ <span id="gold">240</span>　◆ <span id="shards">0</span></div></div>
 <div id="leftInfo"><div class="quest"><div class="eyebrow">АКТИВНОЕ ЗАДАНИЕ</div><b id="questTitle">Шёпот древних</b><p id="questDesc">Найди эфирные осколки в долине и раскрой тайну руин.</p><div class="progress"><i id="questBar"></i></div><p style="margin-top:6px" id="questCount">Осколки: 0 / 3</p></div></div>
-<div id="targetHUD" aria-live="polite"><div id="targetTop"><span id="targetName">Существо</span><span id="targetDistance"></span></div><div id="targetTrack"><i id="targetHealth"></i></div></div>
+<div id="targetHUD" aria-live="polite"><div id="targetTop"><span id="targetName">Существо</span><span id="targetDistance"></span></div><div id="targetTrack"><i id="targetHealth"></i></div></div><div id="combatReadout" aria-live="polite">ЭФИРНЫЙ УДАР</div>
 <div id="right"><button class="round" onclick="openPanel('map')">⌖</button><button class="round" onclick="openPanel('bestiary')">☷</button><button class="round" onclick="openPanel('quests')">☷</button><button class="round" onclick="openPanel('character')">♙</button></div>
 <div id="bottom"><div class="nav">
 <button data-tab="character" onclick="openPanel('character')"><span>♙</span>Герой</button><button data-tab="skills" onclick="openPanel('skills')"><span>✧</span>Развитие</button><button data-tab="inventory" onclick="openPanel('inventory')"><span>▣</span>Сумка</button><button data-tab="shop" onclick="openPanel('shop')"><span>♜</span>Магазин</button><button data-tab="quests" onclick="openPanel('quests')"><span>☷</span>Квесты</button><button data-tab="map" onclick="openPanel('map')"><span>⌖</span>Карта</button></div>
-<div class="actions"><button class="act" data-label="Зелье" aria-label="Использовать зелье" onclick="usePotion()" title="Зелье">✚</button><button class="act skill" data-label="Навыки" aria-label="Открыть дерево навыков" onclick="openPanel('skills')" title="Дерево навыков">✥</button><button class="act" data-label="Импульс" aria-label="Эфирный импульс" onclick="castSpell()" title="Эфирный импульс">✧</button><button class="act big" data-label="Атака" aria-label="Эфирный удар" onclick="attack()" title="Эфирный удар">✦</button></div></div>
+<div class="actions"><button class="act" data-label="Зелье" aria-label="Использовать зелье" onclick="usePotion()" title="Зелье">✚</button><button class="act skill" data-label="Навыки" aria-label="Открыть дерево навыков" onclick="openPanel('skills')" title="Дерево навыков">✥</button><button class="act" data-label="Импульс" aria-label="Эфирный импульс" onclick="castSpell()" title="Эфирный импульс">✧</button><button class="act dodge" data-label="Уклонение" aria-label="Уклониться" onclick="dodge()" title="Уклонение">➤</button><button class="act big" data-label="Атака" aria-label="Эфирный удар" onclick="attack()" title="Эфирный удар">✦</button></div></div>
 <div id="stick"><div id="knob"></div></div><div id="mobileHint">Джойстик · перетаскивай мир для камеры · WASD на ПК</div>
 <div id="panel"><div class="panelhead"><h2 id="panelTitle">Герой</h2><button class="close" onclick="closePanel()">Закрыть ✕</button></div><div class="panelbody" id="panelBody"></div></div><div id="toast"></div><div id="modelStatus" role="status" aria-live="polite">Проверка обновления игры…</div>
 <script>
@@ -428,6 +433,77 @@ epart(new THREE.DodecahedronGeometry(1.1),stone,0,1.1,0,1,1.3,.8);epart(new THRE
 let bossHP=defeated?0:100;enemy.visible=!defeated;
 const bossBar=document.createElement('div');bossBar.style.cssText='position:absolute;top:68px;left:50%;transform:translateX(-50%);width:180px;text-align:center;color:#ffe4a5;font:10px Manrope;display:none;text-shadow:0 2px 5px #000';bossBar.innerHTML='СТРАЖ ОБЛОМКОВ<div style="height:5px;background:#293044;margin-top:5px;border-radius:8px;overflow:hidden"><i id="bossFill" style="display:block;width:100%;height:100%;background:#c64e5b"></i></div>';document.body.appendChild(bossBar);
 function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',1900)}
+// Time-based combat: wind-up, impact, recovery and defensive movement.
+const combatState={mode:'idle',elapsed:0,duration:0,hitApplied:false,target:null,targetBoss:false,combo:0,cooldown:0,dodgeTime:0,dodgeCooldown:0,dodgeDir:new THREE.Vector3(),hitTime:0};
+const combatReadout=document.querySelector('#combatReadout');
+function showCombatLabel(label){combatReadout.textContent=label;combatReadout.classList.add('active');clearTimeout(window.combatLabelTimer);window.combatLabelTimer=setTimeout(()=>combatReadout.classList.remove('active'),650)}
+function dodge(){
+ if(combatState.dodgeCooldown>0||combatState.dodgeTime>0)return;
+ const forward=new THREE.Vector3(-Math.sin(cameraAngle),0,-Math.cos(cameraAngle));
+ const right=new THREE.Vector3(-forward.z,0,forward.x);
+ let dir=forward.clone().multiplyScalar(-move.z).add(right.clone().multiplyScalar(move.x));
+ if(dir.lengthSq()<.04)dir.set(Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y));
+ if(dir.lengthSq()<.04)dir.set(0,0,1);
+ combatState.dodgeDir.copy(dir.normalize());combatState.dodgeTime=.34;combatState.dodgeCooldown=1.05;
+ combatState.mode='dodge';combatState.elapsed=0;combatState.duration=.34;showCombatLabel('УКЛОНЕНИЕ');
+}
+function updateCombatAnimation(dt){
+ combatState.cooldown=Math.max(0,combatState.cooldown-dt);
+ combatState.dodgeCooldown=Math.max(0,combatState.dodgeCooldown-dt);
+ combatState.dodgeTime=Math.max(0,combatState.dodgeTime-dt);
+ combatState.hitTime=Math.max(0,combatState.hitTime-dt);
+ if(combatState.mode==='idle'){
+  torso.rotation.x=THREE.MathUtils.damp(torso.rotation.x,0,12,dt);
+  torso.rotation.y=THREE.MathUtils.damp(torso.rotation.y,0,12,dt);
+  rightArmPivot.rotation.z=THREE.MathUtils.damp(rightArmPivot.rotation.z,0,12,dt);
+  leftArmPivot.rotation.z=THREE.MathUtils.damp(leftArmPivot.rotation.z,0,12,dt);
+  return;
+ }
+ combatState.elapsed+=dt;
+ const p=THREE.MathUtils.clamp(combatState.elapsed/Math.max(.01,combatState.duration),0,1);
+ if(combatState.mode==='attack'){
+  const wind=p<.28?THREE.MathUtils.smoothstep(p,0,.28):0;
+  const swing=p>=.28&&p<.62?Math.sin(THREE.MathUtils.smoothstep(p,.28,.62)*Math.PI):0;
+  const recover=p>=.62?1-THREE.MathUtils.smoothstep(p,.62,1):0;
+  rightArmPivot.rotation.x=-.25-1.05*wind+1.55*swing-.28*recover;
+  rightArmPivot.rotation.z=-.12-.2*wind+.42*swing;
+  leftArmPivot.rotation.x=-.15-.45*wind+.22*swing;
+  torso.rotation.y=-.12*wind+.3*swing;torso.rotation.x=-.08*wind+.12*swing;
+  if(!combatState.hitApplied&&p>=.43){
+   combatState.hitApplied=true;
+   if(combatState.target&&combatState.target.alive){
+    const scale=[1,1.14,1.32][(combatState.combo-1)%3];
+    damageCreature(combatState.target,Math.round((24+skillLevels.pulse*5+playerLevel*2)*scale));
+    spawnMagicBurst(combatState.target.group.position,0xbcefff,10);
+   }else if(combatState.targetBoss&&!defeated){
+    bossHP=Math.max(0,bossHP-(18+skillLevels.blade*5+playerLevel)*[1,1.14,1.32][(combatState.combo-1)%3]);
+    toast('Эфирный удар достиг Стража');
+    if(!bossHP){defeated=true;enemy.visible=false;goldCount+=180;inventory.push('Печать Стража');gainXP(220);toast('Победа! +180 золотых · Печать Стража')}
+    save();
+   }
+   showCombatLabel('КОМБО · '+combatState.combo);
+  }
+ }else if(combatState.mode==='cast'){
+  const pulse=Math.sin(Math.PI*p);
+  leftArmPivot.rotation.x=-1.05*pulse;rightArmPivot.rotation.x=-.55*pulse;
+  leftArmPivot.rotation.z=-.35*pulse;torso.rotation.x=-.08*pulse;aura.intensity=1.1+3.2*pulse;
+  if(!combatState.hitApplied&&p>=.58){
+   combatState.hitApplied=true;
+   if(combatState.target&&combatState.target.alive)damageCreature(combatState.target,36+skillLevels.pulse*10+skillLevels.focus*6+playerLevel*2);
+   else if(combatState.targetBoss&&!defeated){
+    bossHP=Math.max(0,bossHP-(27+skillLevels.pulse*9+playerLevel));toast('Эфирный импульс!');
+    if(!bossHP){defeated=true;enemy.visible=false;goldCount+=180;inventory.push('Печать Стража');gainXP(220);toast('Победа! Награда получена')}
+    save();
+   }
+   showCombatLabel('ЭФИРНЫЙ ИМПУЛЬС');
+  }
+  if(p>=1)aura.intensity=1.1;
+ }else if(combatState.mode==='dodge'){
+  torso.rotation.z=.22*Math.sin(Math.PI*p);torso.rotation.x=-.18;
+  leftArmPivot.rotation.z=-.45;rightArmPivot.rotation.z=.45;
+ }
+ if(p>=1){combatState.mode='idle';combatState.target=null;combatState.targetBoss=false;combatState.cooldown=Math.max(combatState.cooldown,.12);aura.intensity=1.1}
+}
 // Soft magical feedback: lightweight particles shared by every spell and creature.
 const visualFX=[];
 const fxGeometry=new THREE.SphereGeometry(.055,7,6);
@@ -463,8 +539,30 @@ function refreshTargetHUD(now){
 }
 function updateHUD(){document.querySelector('#gold').textContent=goldCount;document.querySelector('.level').textContent='УРОВЕНЬ '+playerLevel+' · ЭФИРНЫЙ МАГ';document.querySelector('.hp').style.width=(heroHP/maxHeroHP()*100)+'%';document.querySelector('.mp').style.width=(heroMP/maxHeroMP()*100)+'%';document.querySelector('#shards').textContent=collected.size;document.querySelector('#questCount').textContent=`Осколки: ${collected.size} / 3`;document.querySelector('#questBar').style.width=(collected.size/3*100)+'%';document.querySelector('#questTitle').textContent=collected.size===3?'Пробуди древнего стража': 'Шёпот древних';document.querySelector('#questDesc').textContent=collected.size===3?'Страж пробудился у древних руин. Одолей его.':'Найди три эфирных осколка в долине.';bossBar.style.display=collected.size===3&&!defeated?'block':'none';if(document.querySelector('#bossFill'))document.querySelector('#bossFill').style.width=bossHP+'%'}
 function save(){try{localStorage.setItem('echoShards',JSON.stringify([...collected]));localStorage.setItem('echoGold',goldCount);localStorage.setItem('echoBoss',defeated?'1':'0');localStorage.setItem('echoInventory',JSON.stringify(inventory));localStorage.setItem('echoSkills',JSON.stringify(skillLevels));localStorage.setItem('echoSkillPoints',skillPoints);localStorage.setItem('echoHP',heroHP);localStorage.setItem('echoMP',heroMP);localStorage.setItem('echoLevel',playerLevel);localStorage.setItem('echoXP',playerXP);localStorage.setItem('echoCreatures',JSON.stringify([...defeatedCreatures]));localStorage.setItem('echoCreatureKills',creatureKills);localStorage.setItem('echoSaveTime',Date.now());updateHUD()}catch(error){console.warn('Echo save failed',error);toast('Не удалось сохранить прогресс · проверь память браузера')}}
-function attack(){const target=nearestCreature(8);if(target){damageCreature(target,24+skillLevels.pulse*5+playerLevel*2);return}if(collected.size<3){toast('Собери три эфирных осколка, чтобы пробудить Стража');return}if(defeated){toast('Страж уже повержен. Исследуй дальние земли!');return}if(hero.position.distanceTo(enemy.position)<10){bossHP=Math.max(0,bossHP-(18+skillLevels.blade*5+playerLevel));toast('Эфирный удар достиг Стража');if(!bossHP){defeated=true;enemy.visible=false;goldCount+=180;inventory.push('Печать Стража');gainXP(220);toast('Победа! +180 золотых · Печать Стража')}save()}else toast('Нет цели рядом — приблизься к существу')}
-function castSpell(){if(heroMP<18){toast('Недостаточно эфирной энергии');return}const target=nearestCreature(16);if(target){heroMP-=18;damageCreature(target,36+skillLevels.pulse*10+skillLevels.focus*6+playerLevel*2);save();return}if(hero.position.distanceTo(enemy.position)<14&&collected.size===3&&!defeated){heroMP-=18;bossHP=Math.max(0,bossHP-(27+skillLevels.pulse*9+playerLevel));toast('Эфирный импульс!');if(!bossHP){defeated=true;enemy.visible=false;goldCount+=180;inventory.push('Печать Стража');gainXP(220);toast('Победа! Награда получена')}save()}else toast('Рядом нет цели для эфирного импульса')}
+function attack(){
+ if(combatState.mode!=='idle'||combatState.cooldown>0)return;
+ const target=nearestCreature(8);let bossTarget=false;
+ if(!target){
+  if(collected.size<3){toast('Собери три эфирных осколка, чтобы пробудить Стража');return}
+  if(defeated){toast('Страж уже повержен. Исследуй дальние земли!');return}
+  if(hero.position.distanceTo(enemy.position)<10)bossTarget=true;
+  else{toast('Нет цели рядом — приблизься к существу');return}
+ }
+ combatState.combo=combatState.combo%3+1;combatState.mode='attack';combatState.elapsed=0;combatState.duration=.62;
+ combatState.hitApplied=false;combatState.target=target;combatState.targetBoss=bossTarget;combatState.cooldown=.2;
+ const aim=target?target.group.position:enemy.position;hero.rotation.y=Math.atan2(aim.x-hero.position.x,aim.z-hero.position.z);
+ showCombatLabel(['ПЕРВЫЙ УДАР','ВТОРОЙ УДАР','ЗАВЕРШАЮЩИЙ УДАР'][combatState.combo-1]);
+}
+function castSpell(){
+ if(combatState.mode!=='idle'||combatState.cooldown>0)return;
+ if(heroMP<18){toast('Недостаточно эфирной энергии');return}
+ const target=nearestCreature(16);let bossTarget=false;
+ if(!target){if(hero.position.distanceTo(enemy.position)<14&&collected.size===3&&!defeated)bossTarget=true;else{toast('Рядом нет цели для эфирного импульса');return}}
+ heroMP-=18;combatState.mode='cast';combatState.elapsed=0;combatState.duration=.78;
+ combatState.hitApplied=false;combatState.target=target;combatState.targetBoss=bossTarget;combatState.cooldown=.25;
+ if(target){const aim=target.group.position;hero.rotation.y=Math.atan2(aim.x-hero.position.x,aim.z-hero.position.z)}
+ save();showCombatLabel('НАКОПЛЕНИЕ ЭФИРА');
+}
 function useItem(name){const i=inventory.indexOf(name);if(i<0){toast('Этого предмета нет в сумке');return}if(name==='Зелье жизни'){if(heroHP>=maxHeroHP()){toast('Здоровье уже полностью восстановлено');return}heroHP=Math.min(maxHeroHP(),heroHP+180)}else if(name==='Кристалл маны'){if(heroMP>=maxHeroMP()){toast('Эфирная энергия уже полная');return}heroMP=Math.min(maxHeroMP(),heroMP+100)}else{toast('Этот предмет нельзя использовать напрямую');return}inventory.splice(i,1);save();openPanel('inventory');toast(name+' использован')}function usePotion(){useItem('Зелье жизни')}function setInventoryFilter(filter){inventoryFilter=filter;openPanel('inventory')}function learnSkill(key){if(skillPoints<=0){toast('Нет свободных очков навыков');return}if(skillLevels[key]>=3){toast('Навык уже достиг максимального уровня');return}skillLevels[key]++;skillPoints--;if(key==='vitality')heroHP=Math.min(maxHeroHP(),heroHP+80);if(key==='focus')heroMP=Math.min(maxHeroMP(),heroMP+55);save();openPanel('skills');toast('Навык улучшен!')}
 function openPanel(tab){let panel=document.querySelector('#panel'),body=document.querySelector('#panelBody');panel.style.display='block';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));let title={character:'Персонаж',inventory:'Инвентарь',shop:'Торговец',quests:'Журнал заданий',map:'Карта мира',skills:'Развитие',bestiary:'Бестиарий'}[tab]||'Меню';document.querySelector('#panelTitle').textContent=title;
 const itemCard=(ico,name,desc,action,label)=>`<div class="item"><div class="ico">${ico}</div><b>${name}</b><small>${desc}</small>${action?`<button onclick="${action}">${label}</button>`:''}</div>`;
@@ -478,7 +576,7 @@ if(tab==='map')body.innerHTML=`<div style="height:220px;border-radius:12px;borde
 }
 function closePanel(){document.querySelector('#panel').style.display='none';document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'))}
 function buy(name,cost){if(goldCount<cost){toast('Недостаточно золотых');return}goldCount-=cost;inventory.push(name);save();openPanel('shop');toast('Куплено: '+name)}
-window.openPanel=openPanel;window.closePanel=closePanel;window.attack=attack;window.castSpell=castSpell;window.usePotion=usePotion;window.useItem=useItem;window.setInventoryFilter=setInventoryFilter;window.learnSkill=learnSkill;window.buy=buy;
+window.openPanel=openPanel;window.closePanel=closePanel;window.attack=attack;window.castSpell=castSpell;window.usePotion=usePotion;window.useItem=useItem;window.setInventoryFilter=setInventoryFilter;window.dodge=dodge;window.learnSkill=learnSkill;window.buy=buy;
 updateHUD();
 let move={x:0,z:0};const keyState=Object.create(null);let cameraDistance=13;let targetHudTick=0;let stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let dragging=false;
 function setStick(e){e.preventDefault();let r=stick.getBoundingClientRect(),cx=r.width/2,cy=r.height/2,knobSize=knob.offsetWidth,radius=(Math.min(r.width,r.height)-knobSize)/2,x=e.clientX-r.left-cx,y=e.clientY-r.top-cy,l=Math.hypot(x,y),k=Math.min(radius,l),nx=l?x/l:0,ny=l?y/l:0;knob.style.left=(cx-knobSize/2+nx*k)+'px';knob.style.top=(cy-knobSize/2+ny*k)+'px';move.x=Math.max(-1,Math.min(1,x/radius));move.z=Math.max(-1,Math.min(1,y/radius))}
@@ -493,15 +591,17 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Space')attack();
  if(e.code==='KeyE')castSpell();
  if(e.code==='KeyQ')usePotion();
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight')dodge();
 });
 window.addEventListener('keyup',e=>{keyState[e.code]=false});
 window.addEventListener('blur',()=>{Object.keys(keyState).forEach(k=>keyState[k]=false)});
 renderer.domElement.addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*1.15,8,19)},{passive:true});
 function animate(t){if(document.hidden)return;requestAnimationFrame(animate);let dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
-const keyX=(keyState.KeyD||keyState.ArrowRight?1:0)-(keyState.KeyA||keyState.ArrowLeft?1:0);const keyZ=(keyState.KeyS||keyState.ArrowDown?1:0)-(keyState.KeyW||keyState.ArrowUp?1:0);const inputX=THREE.MathUtils.clamp(move.x+keyX,-1,1),inputZ=THREE.MathUtils.clamp(move.z+keyZ,-1,1);let forward=new THREE.Vector3(-Math.sin(cameraAngle),0,-Math.cos(cameraAngle));let right=new THREE.Vector3(-forward.z,0,forward.x);let dir=forward.multiplyScalar(-inputZ).add(right.multiplyScalar(inputX));if(dir.length()>1)dir.normalize();hero.position.addScaledVector(dir,dt*7);hero.position.x=THREE.MathUtils.clamp(hero.position.x,-245,245);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-245,245);hero.position.y=terrainHeight(hero.position.x,hero.position.z)+.015;const moving=dir.length()>.02;const phase=t*.009;const stride=moving?Math.sin(phase)*.58:0;leftLegPivot.rotation.x=stride;rightLegPivot.rotation.x=-stride;leftArmPivot.rotation.x=-stride*.72;rightArmPivot.rotation.x=stride*.72;torso.position.y=1.05+(moving?Math.abs(Math.sin(phase))*.035:Math.sin(t*.0018)*.012);torso.rotation.z=moving?THREE.MathUtils.clamp(-move.x*.07,-.09,.09):0;head.rotation.z=moving?Math.sin(phase*.5)*.025:Math.sin(t*.0012)*.018;cape.rotation.x=-.12+(moving?Math.sin(phase)*.12:Math.sin(t*.002)*.025);if(moving){hero.rotation.y=Math.atan2(dir.x,dir.z)}
+const keyX=(keyState.KeyD||keyState.ArrowRight?1:0)-(keyState.KeyA||keyState.ArrowLeft?1:0);const keyZ=(keyState.KeyS||keyState.ArrowDown?1:0)-(keyState.KeyW||keyState.ArrowUp?1:0);const inputX=THREE.MathUtils.clamp(move.x+keyX,-1,1),inputZ=THREE.MathUtils.clamp(move.z+keyZ,-1,1);let forward=new THREE.Vector3(-Math.sin(cameraAngle),0,-Math.cos(cameraAngle));let right=new THREE.Vector3(-forward.z,0,forward.x);let dir=forward.multiplyScalar(-inputZ).add(right.multiplyScalar(inputX));if(dir.length()>1)dir.normalize();hero.position.addScaledVector(dir,dt*7);if(combatState.dodgeTime>0)hero.position.addScaledVector(combatState.dodgeDir,dt*19);hero.position.x=THREE.MathUtils.clamp(hero.position.x,-245,245);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-245,245);hero.position.y=terrainHeight(hero.position.x,hero.position.z)+.015;const moving=dir.length()>.02;const phase=t*.009;const stride=moving?Math.sin(phase)*.58:0;leftLegPivot.rotation.x=stride;rightLegPivot.rotation.x=-stride;leftArmPivot.rotation.x=-stride*.72;rightArmPivot.rotation.x=stride*.72;torso.position.y=1.05+(moving?Math.abs(Math.sin(phase))*.035:Math.sin(t*.0018)*.012);torso.rotation.z=moving?THREE.MathUtils.clamp(-move.x*.07,-.09,.09):0;head.rotation.z=moving?Math.sin(phase*.5)*.025:Math.sin(t*.0012)*.018;cape.rotation.x=-.12+(moving?Math.sin(phase)*.12:Math.sin(t*.002)*.025);if(moving&&combatState.mode==='idle'){hero.rotation.y=Math.atan2(dir.x,dir.z)}
+updateCombatAnimation(dt);if(combatState.hitTime>0){torso.rotation.x=.12;leftArmPivot.rotation.z=-.18;rightArmPivot.rotation.z=.18}
 camera.position.lerp(new THREE.Vector3(hero.position.x+Math.sin(cameraAngle)*cameraDistance,hero.position.y+cameraDistance*.63,hero.position.z+Math.cos(cameraAngle)*cameraDistance),.07);camera.lookAt(hero.position.x,hero.position.y+1.35,hero.position.z);
 shards.forEach(s=>{if(!s.visible)return;s.rotation.y+=dt*1.1;s.position.y=1+Math.sin(t*.002+s.userData.id)*.2;if(hero.position.distanceTo(s.position)<2.2){s.visible=false;collected.add(s.userData.id);goldCount+=30;toast('Эфирный осколок найден · +30 ✦');save()}});
-if(!defeated&&enemy.visible){enemy.rotation.y=Math.sin(t*.0006)*.18;if(collected.size===3&&hero.position.distanceTo(enemy.position)<13){enemy.position.x+=Math.sin(t*.001)*dt*.3}}for(const c of creatures){if(!c.alive)continue;c.group.position.y=terrainHeight(c.group.position.x,c.group.position.z)+.12+Math.sin(t*.002+c.home.x)*.12;c.group.rotation.y+=dt*.35;const d=hero.position.distanceTo(c.group.position);if(d<15){const toward=new THREE.Vector3(hero.position.x-c.group.position.x,0,hero.position.z-c.group.position.z);if(d>3.2){toward.normalize();c.group.position.x+=toward.x*c.speed*dt;c.group.position.z+=toward.z*c.speed*dt}c.cooldown-=dt;if(d<3.6&&c.cooldown<=0){const hit=Math.max(4,c.damage-skillLevels.ward*3-skillLevels.vitality*2);heroHP=Math.max(0,heroHP-hit);c.cooldown=c.type==='boss'?1.6:2.1;toast(c.name+' приблизился · здоровье '+heroHP);save();if(heroHP===0){heroHP=250;heroMP=Math.max(0,heroMP-35);hero.position.set(0,terrainHeight(0,13)+.015,13);toast('Ты восстановилась у святилища');save()}}}else{const dx=c.home.x-c.group.position.x,dz=c.home.z-c.group.position.z;if(Math.hypot(dx,dz)>1){c.group.position.x+=dx*dt*.22;c.group.position.z+=dz*dt*.22}}}
+if(!defeated&&enemy.visible){enemy.rotation.y=Math.sin(t*.0006)*.18;if(collected.size===3&&hero.position.distanceTo(enemy.position)<13){enemy.position.x+=Math.sin(t*.001)*dt*.3}}for(const c of creatures){if(!c.alive)continue;c.group.position.y=terrainHeight(c.group.position.x,c.group.position.z)+.12+Math.sin(t*.002+c.home.x)*.12;c.group.rotation.y+=dt*.35;const d=hero.position.distanceTo(c.group.position);if(d<15){const toward=new THREE.Vector3(hero.position.x-c.group.position.x,0,hero.position.z-c.group.position.z);if(d>3.2){toward.normalize();c.group.position.x+=toward.x*c.speed*dt;c.group.position.z+=toward.z*c.speed*dt}c.cooldown-=dt;if(d<3.6&&c.cooldown<=0&&combatState.dodgeTime<=0){const hit=Math.max(4,c.damage-skillLevels.ward*3-skillLevels.vitality*2);heroHP=Math.max(0,heroHP-hit);combatState.hitTime=.22;c.cooldown=c.type==='boss'?1.6:2.1;toast(c.name+' приблизился · здоровье '+heroHP);save();if(heroHP===0){heroHP=250;heroMP=Math.max(0,heroMP-35);hero.position.set(0,terrainHeight(0,13)+.015,13);toast('Ты восстановилась у святилища');save()}}}else{const dx=c.home.x-c.group.position.x,dz=c.home.z-c.group.position.z;if(Math.hypot(dx,dz)>1){c.group.position.x+=dx*dt*.22;c.group.position.z+=dz*dt*.22}}}
 updateVisualFX(dt);refreshTargetHUD(t);renderer.render(scene,camera)}
 animate(0);const echoAutoSave=setInterval(()=>{if(!document.hidden)save()},30000);document.addEventListener('visibilitychange',()=>{if(document.hidden){save()}else{animate(performance.now())}});window.addEventListener('pagehide',save);window.__echoGameStarted=true;clearTimeout(window.__echoBootTimer);document.querySelector('#modelStatus').textContent='3D-сцена запущена';setTimeout(()=>{const el=document.querySelector('#modelStatus');if(el)el.style.display='none'},3200);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
