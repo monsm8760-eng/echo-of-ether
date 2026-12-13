@@ -38,6 +38,6 @@ jobs:
 
       - name: Check Rebirth v2 modules
         run: |
-          for file in v2/src/*.js; do node --check "$file"; done
+          for file in v2/src/*.js; do cp "$file" "/tmp/$(basename "$file" .js).mjs"; node --check "/tmp/$(basename "$file" .js).mjs"; done
           test -s v2/index.html
           test -s v2/styles.css
