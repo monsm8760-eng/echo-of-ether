@@ -66,7 +66,7 @@ export class Game{
   const o=this.near;
   if(o.type==='npc'){
    if(this.state.quest===0){this.state.quest=1;this.state.questKills=0;this.toast('Элиан: Долину захватили эфирные слизни. Одолей трёх, и я открою путь к Стражу врат.');}
-   else if(this.state.quest===1){this.toast('Элиан: Осталось победить ещё '+Math.max(0,3-this.state.kills)+' слизней.');}
+   else if(this.state.quest===1){this.toast('Элиан: Осталось победить ещё '+Math.max(0,3-(this.state.questKills||0))+' слизней.');}
    else if(this.state.quest===2){this.state.quest=3;this.state.gold+=80;this.gainXP(120);const boss=this.world.enemies.find(e=>e.boss);if(boss){boss.dormant=false;boss.group.visible=true;}this.toast('Задание выполнено! +80 ◈, +120 опыта. Страж врат пробудился!');}
    else if(this.state.quest===3){this.toast('Элиан: Страж охраняет врата на востоке руин. Победи его!');}
    else if(this.state.quest===4){this.state.quest=5;this.state.gold+=150;this.gainXP(250);this.toast('Долина спасена! +150 ◈, +250 опыта. Врата открыты.');}
@@ -133,7 +133,7 @@ export class Game{
       this.spawnCombatEffect(this.hero.position,0xff8e85,.9);
       if(this.state.hp<=0)this.respawnHero();this.renderHUD();
      }else if(d>=attackRange)this.toast('Атака противника промахнулась');
-     if(e.telegraph)e.telegraph.visible=false;e.attackState='recover';e.attackTimer=e.boss?1.8:1.35;
+     if(e.telegraph)e.telegraph.visible=false;e.attackState='recover';e.attackTimer=e.boss?.95:.85;
     }
    }else if(e.attackState==='recover'){
     e.attackTimer-=dt;if(e.attackTimer<=0)e.attackState='idle';
@@ -142,6 +142,8 @@ export class Game{
     if(d<attackRange+0.35){e.attackTimer-=dt;if(e.attackTimer<=0){e.attackState='windup';e.windup=e.boss?1.05:.68;if(e.telegraph)e.telegraph.visible=true;}}
    }
    e.group.position.y=.04+Math.sin(t*.004+(e.x||0))*.08;
+   if(e.boss&&e.group.userData.weapon){const weapon=e.group.userData.weapon;const angle=e.attackState==='windup'?-1.12:e.attackState==='recover'?.62:-.22;weapon.rotation.z+=(angle-weapon.rotation.z)*Math.min(1,dt*10);}
+   else if(e.body){const pulse=Math.sin(t*.009+(e.x||0))*.045+(e.attackState==='windup'?.09:0);e.body.scale.y=.82-pulse;e.body.scale.x=1.05+pulse*.45;}
   }
   for(const o of this.world.interactables)if(o.object?.userData.float)o.object.rotation.y+=dt*.5;
   this.updateEffects(dt);this.attackCd=Math.max(0,this.attackCd-dt);this.skillCd=Math.max(0,this.skillCd-dt);
