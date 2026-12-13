@@ -37,15 +37,53 @@ export function createWorld(scene){
  // gatherable ether flowers
  for(let i=0;i<13;i++){const x=(Math.random()-.5)*60,z=(Math.random()-.5)*60;if(Math.hypot(x,z)<10)continue;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);makeMesh(new THREE.CylinderGeometry(.045,.06,.65,5),mat(0x547c53),0,.32,0,g);for(let k=0;k<5;k++){const petal=makeMesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshStandardMaterial({color:0x8de2dc,emissive:0x267f80,emissiveIntensity:.7}),Math.cos(k*1.256)*.2,.7,Math.sin(k*1.256)*.2,g);petal.scale.set(.8,1.1,.7);}world.interactables.push({type:'herb',name:'Лунная трава',hint:'Собрать',x,z,object:g,used:false});}
  for(let i=0;i<8;i++){const x=(Math.random()-.5)*60,z=(Math.random()-.5)*60;if(Math.hypot(x,z)<14)continue;const crystal=makeMesh(new THREE.OctahedronGeometry(.65),glow,x,.75,z,scene);crystal.scale.set(.7,1.8,.7);world.interactables.push({type:'crystal',name:'Кристалл эфира',hint:'Добыть',x,z,object:crystal,used:false});}
- // slimes, harmless until approached
- for(let i=0;i<9;i++){const x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.hypot(x,z)<12)continue;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const body=makeMesh(new THREE.SphereGeometry(.72,16,12),new THREE.MeshStandardMaterial({color:i%2?0x64b6a1:0x7795c8,roughness:.45}),0,.65,0,g);body.scale.y=.8;const eyeMat=mat(0x152333);makeMesh(new THREE.SphereGeometry(.09,8,8),eyeMat,-.23,.82,.58,g);makeMesh(new THREE.SphereGeometry(.09,8,8),eyeMat,.23,.82,.58,g);world.enemies.push({name:'Эфирный слизень',group:g,hp:38,maxHp:38,damage:7,x,z,alive:true,attackTimer:0,respawn:0});}
- // ancient gate guardian boss, awakened after the valley quest
+ // Ether slimes: translucent jewel bodies, luminous cores, expressive eyes and small crests.
+ for(let i=0;i<9;i++){
+  const x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.hypot(x,z)<12)continue;
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const hue=i%3===0?0x8b9fe0:i%3===1?0x65c9b3:0x9b83d0;
+  const slimeMat=new THREE.MeshPhysicalMaterial({color:hue,roughness:.22,metalness:.08,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.12});
+  const body=makeMesh(new THREE.SphereGeometry(.72,24,18),slimeMat,0,.62,0,g);body.scale.set(1.05,.82,.92);
+  const coreMat=new THREE.MeshStandardMaterial({color:0xc9fff4,emissive:hue,emissiveIntensity:1.15,roughness:.2});
+  makeMesh(new THREE.OctahedronGeometry(.22),coreMat,0,.66,.54,g);
+  const eyeWhite=mat(0xf7fbff,.3),eyeDark=mat(0x1d2940,.3);
+  for(const side of [-1,1]){makeMesh(new THREE.SphereGeometry(.13,12,10),eyeWhite,side*.23,.84,.57,g);makeMesh(new THREE.SphereGeometry(.075,10,8),eyeDark,side*.23,.83,.68,g);}
+  makeMesh(new THREE.TorusGeometry(.45,.035,7,24),coreMat,0,.16,0,g).rotation.x=Math.PI/2;
+  const crest=makeMesh(new THREE.ConeGeometry(.19,.42,7),coreMat,0,1.29,-.03,g);crest.rotation.z=.12;
+  world.enemies.push({name:'Эфирный слизень',group:g,hp:38,maxHp:38,damage:7,x,z,alive:true,attackTimer:0,respawn:0});
+ }
+ // Gate guardian: a towering ancient knight with layered stone armor and an exposed ether heart.
  const boss=new THREE.Group();boss.position.set(28,0,-34);scene.add(boss);
- const bossBody=makeMesh(new THREE.SphereGeometry(1.35,16,12),mat(0x465b68),0,1.55,0,boss);bossBody.scale.set(1,1.25,.9);
- makeMesh(new THREE.BoxGeometry(1.7,.45,.8),mat(0x647b83),0,2.25,0,boss);
- makeMesh(new THREE.ConeGeometry(.35,1.1,7),mat(0xb68b55),-.8,3.05,.05,boss).rotation.z=.4;
- makeMesh(new THREE.ConeGeometry(.35,1.1,7),mat(0xb68b55),.8,3.05,.05,boss).rotation.z=-.4;
- const bossEye=mat(0x9be8e4);makeMesh(new THREE.SphereGeometry(.14,8,8),bossEye,-.38,1.9,.92,boss);makeMesh(new THREE.SphereGeometry(.14,8,8),bossEye,.38,1.9,.92,boss);
+ const armor=mat(0x536d78,.48),armorLight=mat(0x8da7a8,.36),darkStone=mat(0x283e4a,.76),bronze=new THREE.MeshStandardMaterial({color:0xc39a5c,metalness:.7,roughness:.3});
+ const bossGlow=new THREE.MeshStandardMaterial({color:0x9af5ed,emissive:0x35d5d0,emissiveIntensity:2.1,roughness:.2});
+ const body=makeMesh(new THREE.SphereGeometry(1,18,14),darkStone,0,2.1,0,boss);body.scale.set(.86,1.15,.62);
+ makeMesh(new THREE.BoxGeometry(1.65,1.05,.48),armor,0,2.22,.02,boss);
+ makeMesh(new THREE.BoxGeometry(1.32,.72,.16),armorLight,0,2.25,.29,boss);
+ makeMesh(new THREE.OctahedronGeometry(.38),bossGlow,0,2.28,.43,boss);
+ makeMesh(new THREE.TorusGeometry(.5,.045,8,32),bronze,0,2.28,.43,boss);
+ // Helmet, crest and glowing visor.
+ const helmet=makeMesh(new THREE.SphereGeometry(.62,16,12),armorLight,0,3.35,.02,boss);helmet.scale.set(1,.9,.82);
+ makeMesh(new THREE.ConeGeometry(.26,.9,7),bronze,0,4.05,-.02,boss);
+ makeMesh(new THREE.BoxGeometry(.78,.16,.08),darkStone,0,3.36,.53,boss);
+ makeMesh(new THREE.BoxGeometry(.46,.065,.045),bossGlow,0,3.37,.59,boss);
+ for(const side of [-1,1]){
+  const shoulder=makeMesh(new THREE.DodecahedronGeometry(.58,1),armor,side*1.03,2.83,0,boss);shoulder.scale.set(1.15,.75,1);
+  makeMesh(new THREE.ConeGeometry(.22,.72,7),bronze,side*1.28,3.22,.04,boss).rotation.z=side*-.5;
+  const arm=makeMesh(new THREE.CylinderGeometry(.23,.3,.92,10),armorLight,side*1.13,2.08,0,boss);arm.rotation.z=side*-.12;
+  makeMesh(new THREE.BoxGeometry(.48,.3,.5),darkStone,side*1.13,1.52,.04,boss);
+  const leg=makeMesh(new THREE.CylinderGeometry(.24,.3,.88,10),armor,side*.42,.72,0,boss);
+  makeMesh(new THREE.BoxGeometry(.58,.34,.8),darkStone,side*.42,.22,.16,boss);
+  makeMesh(new THREE.BoxGeometry(.14,.64,.06),bronze,side*1.13,2.09,.29,boss);
+ }
+ // Rune-lined greaves, back mantle and oversized ceremonial blade.
+ for(let i=0;i<3;i++){const rune=makeMesh(new THREE.OctahedronGeometry(.09),bossGlow,(i-1)*.25,1.05,.31,boss);rune.scale.y=1.8;}
+ const mantle=makeMesh(new THREE.BoxGeometry(1.3,1.2,.12),darkStone,0,2.0,-.52,boss);mantle.rotation.x=-.14;
+ const sword=new THREE.Group();sword.position.set(1.55,1.35,.1);sword.rotation.z=-.22;boss.add(sword);
+ makeMesh(new THREE.BoxGeometry(.16,1.85,.13),armorLight,0,.85,0,sword);
+ makeMesh(new THREE.ConeGeometry(.15,.55,4),bossGlow,0,2.02,0,sword);
+ makeMesh(new THREE.BoxGeometry(.68,.13,.2),bronze,0,.18,0,sword);
+ makeMesh(new THREE.CylinderGeometry(.07,.08,.6,8),darkStone,0,-.18,0,sword);
+ const aura=makeMesh(new THREE.TorusGeometry(1.65,.055,8,48),bossGlow,0,.08,0,boss);aura.rotation.x=Math.PI/2;
  boss.visible=false;world.enemies.push({name:'Страж врат',group:boss,hp:260,maxHp:260,damage:16,x:28,z:-34,alive:true,dormant:true,boss:true,attackTimer:1.2,respawn:0});
  // grass flecks
  const grassMat=mat(0x78935d);for(let i=0;i<280;i++){const x=(Math.random()-.5)*130,z=(Math.random()-.5)*130;if(Math.hypot(x,z)<10)continue;const h=.25+Math.random()*.45;const blade=makeMesh(new THREE.ConeGeometry(.045,h,4),grassMat,x,h/2,z,scene);blade.rotation.z=(Math.random()-.5)*.3;}
