@@ -44,6 +44,7 @@ void AEtherPlayerCharacter::BeginPlay()
 {
     Super::BeginPlay();
     GetCharacterMovement()->MaxWalkSpeed = BaseMoveSpeed;
+    LoadProgress();
 }
 
 void AEtherPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
