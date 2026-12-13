@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1420">
+<title>Echo of Ether — Rebirth</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="game-root">
+  <canvas id="world" aria-label="Игровой мир"></canvas>
+  <header class="topbar">
+    <div class="brand"><span class="sigil">✧</span><div><strong>ECHO OF ETHER</strong><small>THE SHATTERED REALM</small></div></div>
+    <div class="hero-status"><div class="hero-line"><b id="hero-name">Путник</b><span id="hero-level">Ур. 1</span></div><div class="meter hp"><i id="hp-fill"></i></div><div class="meter mp"><i id="mp-fill"></i></div><div class="xp-line"><span id="hp-text">100 / 100 HP</span><span id="mp-text">60 / 60 MP</span></div><div class="meter xp"><i id="xp-fill"></i></div></div>
+    <div class="currency"><span>◈</span><b id="gold">25</b></div>
+  </header>
+  <aside class="quest-card"><small>ГЛАВНОЕ ЗАДАНИЕ</small><b id="quest-title">Голос у древнего моста</b><p id="quest-copy">Найди хранителя Элиана возле руин.</p><div class="quest-progress"><i id="quest-fill"></i></div></aside>
+  <div class="zone-label"><span>✦</span><b id="zone-name">Изумрудная долина</b><small>МИР • 01</small></div>
+  <nav class="quick-menu">
+    <button data-panel="character"><span>♙</span>Герой</button><button data-panel="inventory"><span>▤</span>Сумка</button><button data-panel="journal"><span>☷</span>Журнал</button><button data-panel="map"><span>⌖</span>Карта</button>
+  </nav>
+  <section id="panel" class="panel hidden"><button id="panel-close" class="close">×</button><div id="panel-content"></div></section>
+  <div id="interaction" class="interaction hidden"><b id="interaction-title">Взаимодействие</b><span id="interaction-copy">Нажми E</span><button id="interact-btn">ВЗАИМОДЕЙСТВОВАТЬ</button></div>
+  <div id="toast" class="toast"></div>
+  <div class="mobile-controls"><div id="joystick" class="joystick"><div id="stick" class="stick"></div></div><div class="combat-controls"><button id="dodge-btn" class="action secondary">↗</button><button id="skill-btn" class="action skill">✧</button><button id="attack-btn" class="action attack">⚔</button></div></div>
+  <div class="desktop-hint">WASD — движение · Мышь — камера · ЛКМ / Пробел — атака · E — действие · Shift — рывок</div>
+  <div id="class-screen" class="class-screen"><div class="intro"><div class="intro-mark">✧</div><small>НОВАЯ ГЛАВА НАЧИНАЕТСЯ</small><h1>ECHO <i>OF</i> ETHER</h1><p>Мир расколот. Эфир пробуждается. Твоя история начинается здесь.</p></div><div class="class-picker"><h2>Выбери свой путь</h2><div class="class-options">
+    <button class="class-option selected" data-class="warrior"><span class="class-icon">⚔</span><b>Страж</b><small>Ближний бой · стойкость</small></button>
+    <button class="class-option" data-class="mage"><span class="class-icon">✧</span><b>Маг</b><small>Эфирная магия · контроль</small></button>
+    <button class="class-option" data-class="ranger"><span class="class-icon">➶</span><b>Следопыт</b><small>Дальний бой · ловкость</small></button>
+  </div><button id="start-game" class="primary">ВОЙТИ В МИР</button><p class="save-note">Автосохранение включено · Одиночное приключение</p></div></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
