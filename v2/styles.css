@@ -36,3 +36,5 @@ html,body,#game-root{font-family:Georgia,"Trebuchet MS",system-ui,sans-serif}
 .damage-float{position:fixed;z-index:20;pointer-events:none;color:#f5e5ad;font:700 20px Georgia,serif;text-shadow:0 2px 6px #07111b,0 0 12px #72dbe4;transform:translate(-50%,-50%);animation:ether-hit .65s ease-out forwards}
 @keyframes ether-hit{0%{opacity:0;transform:translate(-50%,0) scale(.7)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-48px) scale(1.12)}}
 @media(prefers-reduced-motion:reduce){.damage-float{animation-duration:.2s}}
+
+.panel-action{display:block;width:100%;padding:11px 12px;border:1px solid #9edbd5;border-radius:8px;background:linear-gradient(120deg,#285e66,#387d7a);color:#effffb;font-size:10px;font-weight:800;letter-spacing:.5px;cursor:pointer}.panel-action:hover{filter:brightness(1.15)}
