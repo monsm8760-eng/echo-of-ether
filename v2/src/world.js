@@ -98,67 +98,115 @@ function paintedTexture(base, accent, kind='cloth'){
 }
 export function createHero(scene,classId='warrior'){
  const hero=new THREE.Group();scene.add(hero);
- const palette={
-  warrior:{cloth:'#263e58',trim:'#d8b66d',metal:'#647b8d',dark:'#182838',glow:0x9bdde7},
-  mage:{cloth:'#493d70',trim:'#8fe0eb',metal:'#6b6791',dark:'#241d40',glow:0xb8a5ff},
-  ranger:{cloth:'#345a45',trim:'#b8d68b',metal:'#6b8060',dark:'#20382c',glow:0xb9e7a0}
- }[classId]||{cloth:'#263e58',trim:'#d8b66d',metal:'#647b8d',dark:'#182838',glow:0x9bdde7};
- const cloth=new THREE.MeshStandardMaterial({map:paintedTexture(palette.cloth,palette.trim,'cloth'),roughness:.88});
- const metal=new THREE.MeshStandardMaterial({map:paintedTexture(palette.metal,palette.trim,'metal'),metalness:.62,roughness:.34});
- const leather=new THREE.MeshStandardMaterial({map:paintedTexture(palette.dark,palette.trim,'leather'),roughness:.94});
- const trim=new THREE.MeshStandardMaterial({color:palette.trim,metalness:.55,roughness:.38});
- const skin=mat(0xc99572,.82),dark=mat(0x171b25),glow=new THREE.MeshStandardMaterial({color:palette.glow,emissive:palette.glow,emissiveIntensity:1.15,roughness:.28});
- const part=(geo,m,x,y,z,scale)=>{const o=makeMesh(geo,m,x,y,z,hero);if(scale)o.scale.set(...scale);return o;};
- // boots, greaves and articulated legs
- for(const x of [-.24,.24]){
-  part(new THREE.BoxGeometry(.37,.34,.54),leather,x,.2,.11);
-  part(new THREE.CylinderGeometry(.17,.2,.58,10),metal,x,.63,0);
-  part(new THREE.SphereGeometry(.205,12,10),trim,x,.88,.015,[1,.38,1]);
-  part(new THREE.CylinderGeometry(.155,.19,.42,10),cloth,x,1.12,0);
-  part(new THREE.BoxGeometry(.34,.09,.38),trim,x,.49,.13);
- }
- // torso, layered cuirass and waist
- part(new THREE.CylinderGeometry(.36,.48,.88,12),cloth,0,1.62,0);
- part(new THREE.CylinderGeometry(.39,.43,.62,12),metal,0,1.67,.035,[1,1,.72]);
- part(new THREE.BoxGeometry(.47,.12,.08),trim,0,1.91,.31);
- part(new THREE.BoxGeometry(.24,.38,.07),trim,0,1.62,.345);
- part(new THREE.BoxGeometry(.76,.2,.52),leather,0,1.19,0);
- part(new THREE.BoxGeometry(.18,.22,.57),trim,0,1.19,.04);
- // shoulder plates, upper arms, bracers and gloves
+ const palettes={
+  warrior:{cloth:0x263e58,trim:0xe6c47b,metal:0x7892a6,dark:0x172b3b,hair:0x243b52,skin:0xf0c4a4,eye:0x83e2ee,glow:0x65dce8},
+  mage:{cloth:0x493d70,trim:0xa8e9f1,metal:0x7771a9,dark:0x241d40,hair:0x29233f,skin:0xf2c9b5,eye:0xbba7ff,glow:0xb8a5ff},
+  ranger:{cloth:0x345a45,trim:0xc9e59a,metal:0x80936d,dark:0x20382c,hair:0x60452f,skin:0xeac09b,eye:0xb9e7a0,glow:0x9fe5a9}
+ };
+ const p=palettes[classId]||palettes.warrior;
+ const cloth=new THREE.MeshStandardMaterial({color:p.cloth,roughness:.82});
+ const leather=new THREE.MeshStandardMaterial({color:p.dark,roughness:.9});
+ const metal=new THREE.MeshStandardMaterial({color:p.metal,metalness:.68,roughness:.3});
+ const gold=new THREE.MeshStandardMaterial({color:p.trim,metalness:.72,roughness:.25});
+ const skin=new THREE.MeshStandardMaterial({color:p.skin,roughness:.78});
+ const hair=new THREE.MeshStandardMaterial({color:p.hair,roughness:.72});
+ const hairLight=new THREE.MeshStandardMaterial({color:new THREE.Color(p.hair).multiplyScalar(1.3),roughness:.68});
+ const eyeWhite=new THREE.MeshStandardMaterial({color:0xfff4e8,roughness:.28});
+ const iris=new THREE.MeshStandardMaterial({color:p.eye,emissive:p.eye,emissiveIntensity:.3,roughness:.2});
+ const glow=new THREE.MeshStandardMaterial({color:p.glow,emissive:p.glow,emissiveIntensity:1.35,roughness:.22});
+ const dark=mat(0x20202a,.55);
+ const add=(parent,geo,material,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+ const sphere=(parent,material,x,y,z,sx,sy,sz)=>add(parent,new THREE.SphereGeometry(1,20,16),material,x,y,z,sx,sy,sz);
+ // Body silhouette: compact anime proportions, layered clothing and visible waist.
+ const pelvis=new THREE.Group();pelvis.position.y=1.18;hero.add(pelvis);
+ sphere(pelvis,leather,0,0,0,.39,.27,.29);
+ const torso=new THREE.Group();torso.position.y=1.38;hero.add(torso);
+ sphere(torso,cloth,0,.05,0,.43,.58,.29);
+ sphere(torso,metal,0,.11,.08,.42,.42,.27);
+ add(torso,new THREE.BoxGeometry(.52,.12,.08),gold,0,.38,.28);
+ add(torso,new THREE.BoxGeometry(.22,.42,.055),gold,0,.05,.337);
+ add(torso,new THREE.BoxGeometry(.8,.17,.48),leather,0,-.43,0);
+ add(torso,new THREE.BoxGeometry(.18,.22,.52),gold,0,-.43,.04);
+ // Layered shoulder pauldrons and decorative engraved plates.
  for(const side of [-1,1]){
-  const x=side*.51;
-  part(new THREE.SphereGeometry(.29,12,10),metal,x,2.02,0,[1.12,.78,1]);
-  part(new THREE.SphereGeometry(.22,10,8),trim,x,2.08,.06,[1,.24,1]);
-  part(new THREE.CylinderGeometry(.14,.17,.48,10),cloth,side*.57,1.62,0);
-  part(new THREE.CylinderGeometry(.17,.19,.27,10),metal,side*.61,1.34,.015);
-  part(new THREE.BoxGeometry(.25,.17,.24),leather,side*.61,1.16,.04);
-  part(new THREE.ConeGeometry(.11,.35,7),trim,side*.67,2.28,.02);
+  sphere(torso,metal,side*.48,.42,0,.28,.23,.3);
+  sphere(torso,gold,side*.48,.48,.12,.2,.08,.22);
+  add(torso,new THREE.ConeGeometry(.12,.34,7),gold,side*.57,.66,0);
+  add(torso,new THREE.BoxGeometry(.15,.32,.035),gold,side*.48,.14,.27);
  }
- // neck, face, ears, hair/hood and readable facial features
- part(new THREE.CylinderGeometry(.13,.15,.22,10),skin,0,2.12,0);
- part(new THREE.SphereGeometry(.29,16,14),skin,0,2.39,.015,[.88,1.12,.86]);
- part(new THREE.SphereGeometry(.3,12,10),leather,0,2.58,-.045,[1.02,.58,.96]);
- part(new THREE.BoxGeometry(.42,.12,.16),trim,0,2.55,.18);
- for(const x of [-.105,.105]){part(new THREE.SphereGeometry(.035,8,8),dark,x,2.42,.258);part(new THREE.SphereGeometry(.018,8,8),glow,x,2.425,.285);}
- part(new THREE.BoxGeometry(.09,.035,.025),dark,0,2.32,.265);
- for(const x of [-.29,.29])part(new THREE.SphereGeometry(.075,8,8),skin,x,2.38,0);
- // class silhouette: mantle and back cloth panels
- const cape=part(new THREE.BoxGeometry(.72,.94,.08),cloth,0,1.47,-.31);cape.rotation.x=-.12;
- part(new THREE.ConeGeometry(.22,.42,8),trim,0,2.82,-.02);
- // class weapon, kept distinct from the body
- let weapon;
+ // Neck and expressive anime face.
+ add(hero,new THREE.CylinderGeometry(.13,.15,.22,12),skin,0,2.02,0);
+ const head=new THREE.Group();head.position.set(0,2.38,.02);hero.add(head);
+ sphere(head,skin,0,0,0,.36,.43,.32);
+ for(const side of [-1,1]){
+  sphere(head,eyeWhite,side*.145,-.015,.275,.105,.13,.055);
+  sphere(head,iris,side*.145,-.025,.322,.058,.086,.025);
+  sphere(head,dark,side*.145,-.025,.343,.025,.052,.012);
+  sphere(head,eyeWhite,side*.13,.012,.357,.018,.025,.009);
+  const brow=add(head,new THREE.BoxGeometry(.14,.025,.025),hair,side*.145,.15,.29);brow.rotation.z=side*-.12;
+  sphere(head,skin,side*.355,-.03,0,.065,.09,.08);
+ }
+ add(head,new THREE.BoxGeometry(.09,.018,.025),dark,0,-.19,.314);
+ // Hair cap, side locks and layered swept bangs; class-specific silhouette.
+ sphere(head,hair,0,.25,-.035,.39,.25,.35);
+ for(let i=0;i<5;i++){
+  const x=(i-2)*.13;
+  const bang=add(head,new THREE.ConeGeometry(.13,.42,7),i%2?hair:hairLight,x,.16,.28,.8,1,.65);
+  bang.rotation.x=-.24;bang.rotation.z=(i-2)*-.19;
+ }
+ for(const side of [-1,1]){
+  const lock=add(head,new THREE.ConeGeometry(.105,.57,8),hair,side*.31,-.08,.04,.9,1,.9);
+  lock.rotation.z=side*-.18;
+ }
  if(classId==='mage'){
-  weapon=part(new THREE.CylinderGeometry(.045,.065,1.55,9),leather,.72,1.14,.08);weapon.rotation.z=-.12;
-  part(new THREE.OctahedronGeometry(.2),glow,.72,1.98,.08);
-  part(new THREE.TorusGeometry(.24,.025,6,20),trim,.72,1.98,.08).rotation.x=Math.PI/2;
+  const hood=add(head,new THREE.ConeGeometry(.48,.62,8),cloth,0,.43,-.04,1,1,.9);hood.rotation.x=.12;
+  add(head,new THREE.TorusGeometry(.36,.035,8,24),gold,0,.19,.02).rotation.x=Math.PI/2;
  }else if(classId==='ranger'){
-  weapon=part(new THREE.TorusGeometry(.48,.045,8,24,Math.PI),trim,.72,1.3,-.03);weapon.rotation.z=Math.PI/2;
-  part(new THREE.CylinderGeometry(.025,.025,1.15,6),leather,.72,1.3,-.03);
- }else{
-  weapon=part(new THREE.BoxGeometry(.095,1.12,.12),metal,.72,1.25,.12);weapon.rotation.z=-.35;
-  part(new THREE.BoxGeometry(.22,.12,.18),trim,.72,1.72,.12);
-  part(new THREE.BoxGeometry(.12,.22,.17),trim,.72,.68,.12);
-  part(new THREE.CylinderGeometry(.045,.045,.52,8),leather,.72,.91,.12);
+  const circlet=add(head,new THREE.TorusGeometry(.31,.035,8,24),gold,0,.2,.02);circlet.rotation.x=Math.PI/2;
+  add(head,new THREE.ConeGeometry(.09,.32,7),gold,0,.43,.02);
  }
- hero.userData.weapon=weapon;hero.userData.moving=false;hero.position.set(0,0,7);return hero;
+ // Articulated arm and leg pivots for a readable locomotion cycle.
+ const limbs={};
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.48,1.8,0);hero.add(arm);limbs[side<0?'leftArm':'rightArm']=arm;
+  add(arm,new THREE.CapsuleGeometry(.14,.35,4,8),cloth,0,-.22,0);
+  sphere(arm,metal,0,-.43,.015,.17,.15,.17);
+  add(arm,new THREE.CapsuleGeometry(.115,.28,4,8),leather,0,-.64,.015);
+  sphere(arm,skin,0,-.82,.05,.13,.13,.13);
+  add(arm,new THREE.BoxGeometry(.22,.08,.22),gold,0,-.49,.02);
+  const leg=new THREE.Group();leg.position.set(side*.22,1.15,0);hero.add(leg);limbs[side<0?'leftLeg':'rightLeg']=leg;
+  add(leg,new THREE.CapsuleGeometry(.17,.39,4,9),cloth,0,-.24,0);
+  add(leg,new THREE.CylinderGeometry(.18,.2,.34,10),metal,0,-.52,.015);
+  add(leg,new THREE.BoxGeometry(.36,.23,.48),leather,0,-.76,.11);
+  add(leg,new THREE.BoxGeometry(.37,.07,.5),gold,0,-.64,.16);
+ }
+ // Flowing split cape and waist ribbons.
+ const cape=new THREE.Group();cape.position.set(0,1.72,-.28);hero.add(cape);
+ const capeMesh=add(cape,new THREE.BufferGeometry(),cloth,0,0,0);
+ const capeShape=new THREE.Shape();capeShape.moveTo(-.32,.35);capeShape.quadraticCurveTo(0,.5,.32,.35);capeShape.lineTo(.43,-1.02);capeShape.quadraticCurveTo(.12,-.9,0,-1.2);capeShape.quadraticCurveTo(-.12,-.9,-.43,-1.02);capeShape.closePath();
+ const capeGeo=new THREE.ShapeGeometry(capeShape,8);capeGeo.computeVertexNormals();capeMesh.geometry.dispose();capeMesh.geometry=capeGeo;capeMesh.position.z=0;capeMesh.material=cloth;capeMesh.castShadow=true;
+ const capeTrim=add(cape,new THREE.BoxGeometry(.05,1.28,.025),gold,0,-.28,.018);
+ for(const side of [-1,1]){const ribbon=add(pelvis,new THREE.BoxGeometry(.16,.68,.045),cloth,side*.26,-.46,-.19);ribbon.rotation.z=side*.16;add(pelvis,new THREE.BoxGeometry(.17,.05,.055),gold,side*.26,-.15,-.16);}
+ // Class weapon attached to the right hand, with a bright signature element.
+ const hand=limbs.rightArm;let weapon;
+ if(classId==='mage'){
+  weapon=add(hand,new THREE.CylinderGeometry(.035,.055,1.45,10),leather,.04,-1.06,.02);weapon.rotation.z=-.12;
+  add(hand,new THREE.OctahedronGeometry(.2),glow,.04,-.24,.02);
+  const halo=add(hand,new THREE.TorusGeometry(.25,.025,8,24),gold,.04,-.24,.02);halo.rotation.x=Math.PI/2;
+ }else if(classId==='ranger'){
+  weapon=add(hand,new THREE.TorusGeometry(.42,.045,9,28,Math.PI),gold,.03,-.88,-.02);weapon.rotation.z=Math.PI/2;
+  add(hand,new THREE.CylinderGeometry(.025,.025,1.02,8),leather,.03,-.88,-.02);
+  for(const side of [-1,1])add(hand,new THREE.ConeGeometry(.055,.2,7),gold,side*.39,-.88,-.02);
+ }else{
+  weapon=add(hand,new THREE.BoxGeometry(.085,1.08,.12),metal,.04,-1.03,.02);weapon.rotation.z=-.3;
+  add(hand,new THREE.BoxGeometry(.25,.11,.18),gold,.04,-.51,.02);
+  add(hand,new THREE.BoxGeometry(.12,.18,.16),gold,.04,-1.53,.02);
+  add(hand,new THREE.CylinderGeometry(.045,.045,.45,9),leather,.04,-1.28,.02);
+  add(hand,new THREE.OctahedronGeometry(.12),glow,.04,-.51,.13);
+ }
+ // Shoulder emblem and floating class crystal.
+ add(torso,new THREE.OctahedronGeometry(.12),glow,0,.1,.37);
+ const halo=add(hero,new THREE.TorusGeometry(.55,.018,6,40),glow,0,2.39,0);halo.rotation.x=Math.PI/2;halo.visible=false;
+ hero.userData.weapon=weapon;hero.userData.limbs=limbs;hero.userData.cape=cape;hero.userData.head=head;hero.userData.animTime=0;hero.userData.moving=false;
+ hero.position.set(0,0,7);return hero;
 }
