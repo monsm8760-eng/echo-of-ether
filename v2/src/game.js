@@ -44,6 +44,14 @@ export class Game{
  moveHero(dt){
   const v=this.input(),moving=Math.hypot(v.x,v.z)>.08;this.hero.userData.moving=moving;
   if(moving){const forward=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw)),right=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));const dir=forward.multiplyScalar(v.z).add(right.multiplyScalar(v.x)).normalize();const speed=this.dodgeTime>0?13:6.4;this.hero.position.addScaledVector(dir,speed*dt);this.hero.rotation.y=Math.atan2(dir.x,dir.z);}
+  const pose=this.hero.userData,limbs=pose.limbs;
+  if(limbs){pose.animTime+=dt* (moving?9:2.2);const swing=moving?Math.sin(pose.animTime)*.52:Math.sin(pose.animTime)*.025;
+   limbs.leftLeg.rotation.x=swing;limbs.rightLeg.rotation.x=-swing;
+   limbs.leftArm.rotation.x=-swing*.72;limbs.rightArm.rotation.x=swing*.72;
+   pose.cape.rotation.x=Math.sin(pose.animTime*.55)*.055+(moving?.09:0);
+   pose.head.rotation.y=Math.sin(pose.animTime*.35)*.035;
+   this.hero.position.y=moving?Math.abs(Math.sin(pose.animTime*2))*.035:Math.sin(pose.animTime)*.012;
+  }
   this.hero.position.x=clamp(this.hero.position.x,-78,78);this.hero.position.z=clamp(this.hero.position.z,-78,78);
   if(this.dodgeTime>0)this.dodgeTime-=dt;
  }
