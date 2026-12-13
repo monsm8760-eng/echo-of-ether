@@ -394,7 +394,9 @@ function spawnCreature(id,type,name,x,z,hp,xp,scale=1){
   for(const x of [-.48,.48])part(new THREE.SphereGeometry(.2,8,8),matGem,x,1.82,.3);
  }
  group.scale.setScalar(scale);
- const record={id,type,name,group,hp,maxHp:hp,xp,alive:!defeatedCreatures.has(id),cooldown:1.2,home:new THREE.Vector3(x,0,z),speed:type==='boss'?1.5:2.1,damage:type==='boss'?32:12};
+ const telegraph=new THREE.Mesh(new THREE.TorusGeometry(.92,.045,8,32),new THREE.MeshBasicMaterial({color:0xff795f,transparent:true,opacity:.82,depthWrite:false}));
+ telegraph.rotation.x=Math.PI/2;telegraph.position.y=.055;telegraph.visible=false;group.add(telegraph);
+ const record={id,type,name,group,hp,maxHp:hp,xp,alive:!defeatedCreatures.has(id),cooldown:1.2,attackWindup:0,telegraph,home:new THREE.Vector3(x,0,z),speed:type==='boss'?1.5:2.1,damage:type==='boss'?32:12};
  group.visible=record.alive;creatures.push(record);return record;
 }
 spawnCreature('wisp-01','wisp','Эфирный сгусток',-15,-8,55,35,.9);
@@ -601,7 +603,37 @@ const keyX=(keyState.KeyD||keyState.ArrowRight?1:0)-(keyState.KeyA||keyState.Arr
 updateCombatAnimation(dt);if(combatState.hitTime>0){torso.rotation.x=.12;leftArmPivot.rotation.z=-.18;rightArmPivot.rotation.z=.18}
 camera.position.lerp(new THREE.Vector3(hero.position.x+Math.sin(cameraAngle)*cameraDistance,hero.position.y+cameraDistance*.63,hero.position.z+Math.cos(cameraAngle)*cameraDistance),.07);camera.lookAt(hero.position.x,hero.position.y+1.35,hero.position.z);
 shards.forEach(s=>{if(!s.visible)return;s.rotation.y+=dt*1.1;s.position.y=1+Math.sin(t*.002+s.userData.id)*.2;if(hero.position.distanceTo(s.position)<2.2){s.visible=false;collected.add(s.userData.id);goldCount+=30;toast('Эфирный осколок найден · +30 ✦');save()}});
-if(!defeated&&enemy.visible){enemy.rotation.y=Math.sin(t*.0006)*.18;if(collected.size===3&&hero.position.distanceTo(enemy.position)<13){enemy.position.x+=Math.sin(t*.001)*dt*.3}}for(const c of creatures){if(!c.alive)continue;c.group.position.y=terrainHeight(c.group.position.x,c.group.position.z)+.12+Math.sin(t*.002+c.home.x)*.12;c.group.rotation.y+=dt*.35;const d=hero.position.distanceTo(c.group.position);if(d<15){const toward=new THREE.Vector3(hero.position.x-c.group.position.x,0,hero.position.z-c.group.position.z);if(d>3.2){toward.normalize();c.group.position.x+=toward.x*c.speed*dt;c.group.position.z+=toward.z*c.speed*dt}c.cooldown-=dt;if(d<3.6&&c.cooldown<=0&&combatState.dodgeTime<=0){const hit=Math.max(4,c.damage-skillLevels.ward*3-skillLevels.vitality*2);heroHP=Math.max(0,heroHP-hit);combatState.hitTime=.22;c.cooldown=c.type==='boss'?1.6:2.1;toast(c.name+' приблизился · здоровье '+heroHP);save();if(heroHP===0){heroHP=250;heroMP=Math.max(0,heroMP-35);hero.position.set(0,terrainHeight(0,13)+.015,13);toast('Ты восстановилась у святилища');save()}}}else{const dx=c.home.x-c.group.position.x,dz=c.home.z-c.group.position.z;if(Math.hypot(dx,dz)>1){c.group.position.x+=dx*dt*.22;c.group.position.z+=dz*dt*.22}}}
+if(!defeated&&enemy.visible){enemy.rotation.y=Math.sin(t*.0006)*.18;if(collected.size===3&&hero.position.distanceTo(enemy.position)<13){enemy.position.x+=Math.sin(t*.001)*dt*.3}}for(const c of creatures){
+ if(!c.alive)continue;
+ c.group.position.y=terrainHeight(c.group.position.x,c.group.position.z)+.12+Math.sin(t*.002+c.home.x)*.12;
+ c.group.rotation.y+=dt*.35;
+ const d=hero.position.distanceTo(c.group.position);
+ if(d<15){
+  const toward=new THREE.Vector3(hero.position.x-c.group.position.x,0,hero.position.z-c.group.position.z);
+  if(d>3.2){toward.normalize();c.group.position.x+=toward.x*c.speed*dt;c.group.position.z+=toward.z*c.speed*dt}
+  c.cooldown-=dt;
+  if(c.attackWindup>0){
+   c.attackWindup-=dt;c.telegraph.visible=true;
+   const pulse=.82+Math.sin(t*0.025)*.16;c.telegraph.scale.setScalar(pulse);c.telegraph.material.opacity=.48+Math.sin(t*0.025)*.3;
+   if(combatState.dodgeTime>0&&d<4.5){c.attackWindup=0;c.cooldown=.85;c.telegraph.visible=false;showCombatLabel('УКЛОНЕНИЕ УДАЛОСЬ')}
+   else if(c.attackWindup<=0){
+    c.telegraph.visible=false;
+    if(d<4.2){
+     const hit=Math.max(4,c.damage-skillLevels.ward*3-skillLevels.vitality*2);
+     heroHP=Math.max(0,heroHP-hit);combatState.hitTime=.22;c.cooldown=c.type==='boss'?1.8:2.3;
+     const knockback=new THREE.Vector3(hero.position.x-c.group.position.x,0,hero.position.z-c.group.position.z).normalize();
+     hero.position.addScaledVector(knockback,1.15);
+     toast(c.name+' атакует · здоровье '+heroHP);save();
+     if(heroHP===0){heroHP=250;heroMP=Math.max(0,heroMP-35);hero.position.set(0,terrainHeight(0,13)+.015,13);toast('Ты восстановилась у святилища');save()}
+    }
+   }
+  }else if(d<3.6&&c.cooldown<=0){c.attackWindup=.52;c.telegraph.visible=true;showCombatLabel('ВРАГ ГОТОВИТ УДАР')}
+ }else{
+  c.attackWindup=0;c.telegraph.visible=false;
+  const dx=c.home.x-c.group.position.x,dz=c.home.z-c.group.position.z;
+  if(Math.hypot(dx,dz)>1){c.group.position.x+=dx*dt*.22;c.group.position.z+=dz*dt*.22}
+ }
+}
 updateVisualFX(dt);refreshTargetHUD(t);renderer.render(scene,camera)}
 animate(0);const echoAutoSave=setInterval(()=>{if(!document.hidden)save()},30000);document.addEventListener('visibilitychange',()=>{if(document.hidden){save()}else{animate(performance.now())}});window.addEventListener('pagehide',save);window.__echoGameStarted=true;clearTimeout(window.__echoBootTimer);document.querySelector('#modelStatus').textContent='3D-сцена запущена';setTimeout(()=>{const el=document.querySelector('#modelStatus');if(el)el.style.display='none'},3200);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
