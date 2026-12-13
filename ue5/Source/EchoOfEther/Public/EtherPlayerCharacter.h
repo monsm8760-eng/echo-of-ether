@@ -8,6 +8,7 @@ class USpringArmComponent;
 class UCameraComponent;
 class URPGAttributeComponent;
 class URPGCombatComponent;
+class URPGQuestComponent;
 
 UCLASS()
 class ECHOOFETHER_API AEtherPlayerCharacter : public ACharacter
@@ -30,6 +31,15 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
     TObjectPtr<URPGCombatComponent> Combat;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+    TObjectPtr<URPGQuestComponent> QuestLog;
+
+    UFUNCTION(BlueprintCallable, Category="RPG|Save")
+    bool SaveProgress();
+
+    UFUNCTION(BlueprintCallable, Category="RPG|Save")
+    bool LoadProgress();
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement")
     float BaseMoveSpeed = 500.0f;
