@@ -28,7 +28,8 @@
 #modelStatus{position:absolute;z-index:80;top:54px;left:50%;transform:translateX(-50%);max-width:calc(100% - 28px);padding:7px 11px;border:1px solid #d6bd7a88;border-radius:9px;background:#101b2bef;color:#f5e2b3;font-size:10px;text-align:center;box-shadow:0 4px 14px #0008;pointer-events:none}#toast{position:absolute;top:72px;left:50%;transform:translateX(-50%);background:#121d2df2;border:1px solid #e1c47b88;border-radius:10px;padding:9px 14px;font-size:11px;color:#f6dfa4;display:none;pointer-events:none;white-space:nowrap}
 #mobileHint{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);font-size:9px;color:#e5e7eb99;text-shadow:0 2px 4px #000;pointer-events:none}
 @media(min-width:700px){#stick{display:block;left:24px;bottom:105px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}#panel{left:18%;right:18%;top:80px;bottom:85px}.actions{display:flex;gap:9px}.act{width:52px;height:52px}.act.big{width:64px;height:64px;grid-column:auto}.act::after{font-size:9px}}@media(max-width:390px){.actions{grid-template-columns:repeat(2,42px);gap:4px}.act{width:42px;height:42px}.act.big{width:46px;height:46px}.nav button{min-width:37px;font-size:7px;padding:5px 3px}.nav button span{font-size:15px}#bottom{left:6px;right:6px;gap:5px}}
-</style></head>
+</style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+</head>
 <body><div id="game"></div>
 <div id="top"><div><div class="brand">ЭХО ЭФИРА</div><div class="sub">ЗАБЫТЫЙ МИР · ГЛАВА I</div></div><div class="player"><div class="avatar"></div><div><div class="name">Элиана · Странница</div><div class="level">УРОВЕНЬ 04 · ЭФИРНЫЙ МАГ</div><div class="bars"><div class="bar"><i class="hp"></i></div><div class="bar"><i class="mp"></i></div></div></div></div><div class="currency">✦ <span id="gold">240</span>　◆ <span id="shards">0</span></div></div>
 <div id="leftInfo"><div class="quest"><div class="eyebrow">АКТИВНОЕ ЗАДАНИЕ</div><b id="questTitle">Шёпот древних</b><p id="questDesc">Найди эфирные осколки в долине и раскрой тайну руин.</p><div class="progress"><i id="questBar"></i></div><p style="margin-top:6px" id="questCount">Осколки: 0 / 3</p></div></div>
@@ -148,7 +149,86 @@ for(let i=0;i<420;i++){
 trunkInstances.count=crownInstances.count=crown2Instances.count=treeCount;trunkInstances.castShadow=crownInstances.castShadow=crown2Instances.castShadow=true;trunkInstances.receiveShadow=true;scene.add(trunkInstances,crownInstances,crown2Instances);
 const rockGeo=new THREE.DodecahedronGeometry(1,1),rocks=new THREE.InstancedMesh(rockGeo,stone,190);let rockCount=0;
 for(let i=0;i<190;i++){const x=(Math.random()-.5)*430,z=(Math.random()-.5)*430;if(Math.hypot(x,z)<20)continue;const sc=.5+Math.random()*2;dummy.position.set(x,terrainHeight(x,z)+sc*.38,z);dummy.rotation.set(Math.random(),Math.random()*6,Math.random());dummy.scale.set(sc,sc*.75,sc*.85);dummy.updateMatrix();rocks.setMatrixAt(rockCount++,dummy.matrix)}
+
 rocks.count=rockCount;rocks.castShadow=true;rocks.receiveShadow=true;scene.add(rocks);
+// Licensed ready-made world assets: Kenney Nature Kit + Fantasy Town Kit (CC0 1.0).
+// Loaded progressively; if the asset host is unavailable, the original scene remains playable.
+async function loadKenneyWorldAssets(){
+  const assetRoot='https://raw.githubusercontent.com/Hidencod/tge-assets/main/';
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+  const loader=new GLTFLoader();
+  const cache=new Map();
+  async function getModel(path){
+    if(!cache.has(path)) cache.set(path,loader.loadAsync(assetRoot+path).then(g=>g.scene).catch(err=>{console.warn('Asset unavailable:',path,err);return null}));
+    return cache.get(path);
+  }
+  const paths={
+    oak:'packs/nature-kit/tree-oak.glb',
+    pine:'packs/nature-kit/tree-pinetalla-detailed.glb',
+    pineRound:'packs/nature-kit/tree-pinerounda.glb',
+    bush:'packs/nature-kit/plant-bushdetailed.glb',
+    flower:'packs/nature-kit/flower-purplea.glb',
+    flowerGold:'packs/nature-kit/flower-yellowa.glb',
+    rock:'packs/nature-kit/rock-largea.glb',
+    fountain:'packs/fantasy-town-kit/fountain-round.glb',
+    stallGreen:'packs/fantasy-town-kit/stall-green.glb',
+    stallRed:'packs/fantasy-town-kit/stall-red.glb',
+    lantern:'packs/fantasy-town-kit/lantern.glb',
+    banner:'packs/fantasy-town-kit/banner-green.glb',
+    cart:'packs/fantasy-town-kit/cart.glb',
+    hedge:'packs/fantasy-town-kit/hedge-large.glb'
+  };
+  const entries=await Promise.all(Object.entries(paths).map(async ([k,p])=>[k,await getModel(p)]));
+  const models=Object.fromEntries(entries);
+  function place(source,x,z,scale=1,rotation=0){
+    if(!source)return null;
+    const o=source.clone(true);o.scale.setScalar(scale);o.rotation.y=rotation;o.position.set(x,0,z);o.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(o);
+    o.position.y=terrainHeight(x,z)-bounds.min.y;
+    o.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;if(n.material){n.material.side=THREE.FrontSide}}});
+    scene.add(o);return o;
+  }
+  const treeModels=[models.oak,models.pine,models.pineRound].filter(Boolean);
+  if(treeModels.length){
+    trunkInstances.visible=false;crownInstances.visible=false;crown2Instances.visible=false;
+    for(let i=0;i<88;i++){
+      const x=(Math.random()-.5)*430,z=(Math.random()-.5)*430,r=Math.hypot(x,z);
+      if(r<31||r>210||(Math.abs(x)<22&&Math.abs(z)<30)||(Math.abs(x-92)<27&&Math.abs(z-68)<27))continue;
+      place(treeModels[i%treeModels.length],x,z,.82+Math.random()*.55,Math.random()*Math.PI*2);
+    }
+  }
+  if(models.bush)for(let i=0;i<42;i++){
+    const a=Math.random()*Math.PI*2,r=25+Math.random()*175,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    if(Math.hypot(x,z)<32)continue;
+    place(models.bush,x,z,.55+Math.random()*.75,Math.random()*Math.PI*2);
+  }
+  if(models.flower||models.flowerGold)for(let i=0;i<58;i++){
+    const a=Math.random()*Math.PI*2,r=20+Math.random()*150,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    const model=i%2?models.flower:models.flowerGold;
+    if(model)place(model,x,z,.7+Math.random()*.65,Math.random()*Math.PI*2);
+  }
+  if(models.rock)for(let i=0;i<22;i++){
+    const a=Math.random()*Math.PI*2,r=55+Math.random()*155,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    place(models.rock,x,z,.45+Math.random()*.75,Math.random()*Math.PI*2);
+  }
+  // A small furnished market square beside the sanctuary.
+  place(models.fountain,34,24,1.35,0);
+  place(models.stallGreen,23,38,1.35,-.35);
+  place(models.stallRed,45,38,1.35,.35);
+  place(models.cart,53,24,1.15,-.6);
+  place(models.lantern,21,24,1.2,0);
+  place(models.lantern,48,24,1.2,0);
+  place(models.banner,34,43,1.25,Math.PI);
+  if(models.hedge){
+    place(models.hedge,20,48,1.1,0);place(models.hedge,48,48,1.1,0);
+  }
+  const loaded=Object.values(models).filter(Boolean).length;
+  status.textContent='Мир обновлён: загружены готовые 3D-ассеты ('+loaded+'/'+Object.keys(paths).length+')';
+  status.style.display='block';status.style.borderColor='#9fd5a4';
+  setTimeout(()=>{if(status.textContent.startsWith('Мир обновлён'))status.style.display='none'},4200);
+}
+loadKenneyWorldAssets().catch(error=>console.warn('Ready-made world assets could not be loaded; fallback scene retained.',error));
+
 // Winding river with a broad lake in the western lowlands.
 const riverMat=new THREE.MeshStandardMaterial({color:0x438fa6,roughness:.2,metalness:.18,transparent:true,opacity:.88});
 for(let i=0;i<34;i++){const z=-155+i*9,x=28+Math.sin(i*.22)*17;const seg=worldMesh(new THREE.BoxGeometry(7,.16,11),riverMat,x,terrainHeight(x,z)+.08,z);seg.rotation.y=Math.sin(i*.22)*-.22}
