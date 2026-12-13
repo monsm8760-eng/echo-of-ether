@@ -20,9 +20,9 @@ export class Game{
   this.renderer.setSize(innerWidth,innerHeight);
   addEventListener('keydown',e=>{this.keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')this.interact();if(e.code==='Space'&&!e.repeat)this.attack();if(e.code==='ShiftLeft')this.dodge();});
   addEventListener('keyup',e=>this.keys[e.code]=false);
-  this.canvas.addEventListener('pointerdown',e=>{this.drag={x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);});
-  this.canvas.addEventListener('pointermove',e=>{if(this.drag){this.yaw-=(e.clientX-this.drag.x)*.006;this.pitch=clamp(this.pitch+(e.clientY-this.drag.y)*.002,-.05,.6);this.drag={x:e.clientX,y:e.clientY};}});
-  this.canvas.addEventListener('pointerup',e=>{if(this.drag&&Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)<7)this.attack();this.drag=null;});
+  this.canvas.addEventListener('pointerdown',e=>{this.drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};this.canvas.setPointerCapture(e.pointerId);});
+  this.canvas.addEventListener('pointermove',e=>{if(this.drag){const dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y;if(Math.hypot(e.clientX-this.drag.startX,e.clientY-this.drag.startY)>7)this.drag.moved=true;this.yaw-=dx*.006;this.pitch=clamp(this.pitch+dy*.002,-.05,.6);this.drag.x=e.clientX;this.drag.y=e.clientY;}});
+  this.canvas.addEventListener('pointerup',()=>{if(this.drag&&!this.drag.moved)this.attack();this.drag=null;});
   $('attack-btn').onclick=()=>this.attack();$('skill-btn').onclick=()=>this.skill();$('dodge-btn').onclick=()=>this.dodge();$('interact-btn').onclick=()=>this.interact();
   document.querySelectorAll('.quick-menu button').forEach(b=>b.onclick=()=>this.openPanel(b.dataset.panel));
   $('panel-close').onclick=()=>{$('panel').classList.add('hidden');this.panel=null;};
@@ -119,7 +119,30 @@ export class Game{
  update(dt,t){
   this.moveHero(dt);this.near=this.nearest();const box=$('interaction');
   if(this.near){box.classList.remove('hidden');$('interaction-title').textContent=this.near.name;$('interaction-copy').textContent=this.near.hint+' · E';}else box.classList.add('hidden');
-  for(const e of this.world.enemies){if(!e.alive){e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.maxHp;e.group.visible=true;}continue;}const dx=this.hero.position.x-e.group.position.x,dz=this.hero.position.z-e.group.position.z,d=Math.hypot(dx,dz);if(d<9&&d>1.3){e.group.position.x+=dx/d*dt*1.5;e.group.position.z+=dz/d*dt*1.5;e.group.rotation.y=Math.atan2(dx,dz);}if(d<1.9&&this.hitCooldown<=0){e.attackTimer-=dt;if(e.attackTimer<=0){e.attackTimer=e.boss?1.5:1.3;this.hitCooldown=.45;this.state.hp=Math.max(0,this.state.hp-Math.max(2,e.damage-this.stats.def));if(this.state.hp<=0)this.respawnHero();this.renderHUD();}}e.group.position.y=.04+Math.sin(t*.004+(e.x||0))*.08;}
+  for(const e of this.world.enemies){
+   if(!e.alive){e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.maxHp;e.group.visible=true;e.attackState='idle';if(e.telegraph)e.telegraph.visible=false;}continue;}
+   if(e.dormant)continue;
+   const dx=this.hero.position.x-e.group.position.x,dz=this.hero.position.z-e.group.position.z,d=Math.hypot(dx,dz);
+   const attackRange=e.boss?3.15:2.05;
+   if(e.attackState==='windup'){
+    e.windup-=dt;
+    if(e.telegraph){const pulse=1+Math.sin(t*.025)*.07;e.telegraph.scale.setScalar(pulse);e.telegraph.material.opacity=.35+Math.sin(t*.02)*.2;}
+    if(e.windup<=0){
+     if(d<attackRange&&this.dodgeTime<=0&&this.hitCooldown<=0){
+      this.hitCooldown=.65;this.state.hp=Math.max(0,this.state.hp-Math.max(2,e.damage-this.stats.def));
+      this.spawnCombatEffect(this.hero.position,0xff8e85,.9);
+      if(this.state.hp<=0)this.respawnHero();this.renderHUD();
+     }else if(d>=attackRange)this.toast('Атака противника промахнулась');
+     if(e.telegraph)e.telegraph.visible=false;e.attackState='recover';e.attackTimer=e.boss?1.8:1.35;
+    }
+   }else if(e.attackState==='recover'){
+    e.attackTimer-=dt;if(e.attackTimer<=0)e.attackState='idle';
+   }else{
+    if(d<10&&d>attackRange*.82){e.group.position.x+=dx/d*dt*(e.boss?1.15:1.7);e.group.position.z+=dz/d*dt*(e.boss?1.15:1.7);e.group.rotation.y=Math.atan2(dx,dz);}
+    if(d<attackRange+0.35){e.attackTimer-=dt;if(e.attackTimer<=0){e.attackState='windup';e.windup=e.boss?1.05:.68;if(e.telegraph)e.telegraph.visible=true;}}
+   }
+   e.group.position.y=.04+Math.sin(t*.004+(e.x||0))*.08;
+  }
   for(const o of this.world.interactables)if(o.object?.userData.float)o.object.rotation.y+=dt*.5;
   this.updateEffects(dt);this.attackCd=Math.max(0,this.attackCd-dt);this.skillCd=Math.max(0,this.skillCd-dt);
  }
