@@ -29,7 +29,18 @@
 #mobileHint{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);font-size:9px;color:#e5e7eb99;text-shadow:0 2px 4px #000;pointer-events:none}
 @media(min-width:700px){#stick{display:block;left:24px;bottom:105px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}#panel{left:18%;right:18%;top:80px;bottom:85px}.actions{display:flex;gap:9px}.act{width:52px;height:52px}.act.big{width:64px;height:64px;grid-column:auto}.act::after{font-size:9px}}@media(max-width:390px){.actions{grid-template-columns:repeat(2,42px);gap:4px}.act{width:42px;height:42px}.act.big{width:46px;height:46px}.nav button{min-width:37px;font-size:7px;padding:5px 3px}.nav button span{font-size:15px}#bottom{left:6px;right:6px;gap:5px}}
 
-/* ECHO OF ETHER · visual polish pass */
+/* Mobile MMORPG HUD pass */
+.resourceText{display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:8px;color:#d4ddeb;white-space:nowrap}
+#miniMap{position:absolute;z-index:11;right:12px;top:75px;width:116px;padding:6px;border:1px solid #d9c27e88;border-radius:13px;background:linear-gradient(145deg,#111d2ddd,#0b1525eF);box-shadow:0 8px 24px #0009;backdrop-filter:blur(10px);cursor:pointer;touch-action:manipulation}
+.miniHead,.miniFoot{display:flex;justify-content:space-between;align-items:center;font:700 8px Manrope;letter-spacing:.8px;color:#e8d49f}
+.miniHead b{font-size:14px;color:#8bdce9}
+#miniCanvas{display:block;width:100%;height:auto;margin:5px 0;border-radius:8px;background:radial-gradient(circle,#526b59,#263f42 70%,#192b35);border:1px solid #d6d1a533}
+.miniFoot{justify-content:center;color:#aab9c9;letter-spacing:0;font-weight:500}
+.miniFoot i{display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#8be2e8;box-shadow:0 0 8px #8be2e8}
+#miniMap:active{transform:scale(.97)}
+@media(max-width:520px){#miniMap{top:74px;right:9px;width:94px;padding:5px}.miniHead{font-size:7px}.miniFoot{font-size:7px}#leftInfo{top:105px;width:128px}.quest{padding:8px}.quest b{font-size:11px}.quest p{font-size:9px}}
+@media(max-width:360px){#miniMap{width:82px;top:79px}#leftInfo{width:116px}.player{min-width:166px;padding:6px}.bars{width:105px}}
+\n/* ECHO OF ETHER · visual polish pass */
 #targetHUD{display:none;position:absolute;z-index:12;top:66px;left:50%;transform:translateX(-50%);width:min(270px,58vw);padding:9px 12px 10px;border:1px solid rgba(151,220,235,.42);border-radius:12px;background:linear-gradient(135deg,rgba(10,22,37,.9),rgba(22,39,58,.82));box-shadow:0 10px 30px #0007;backdrop-filter:blur(12px);pointer-events:none}
 #targetTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:.5px;color:#e8f6f7}
 #targetDistance{font-size:9px;color:#9eb8c9;font-weight:600}
@@ -50,7 +61,8 @@
 </style><script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 </head>
 <body><div id="game"></div>
-<div id="top"><div><div class="brand">ЭХО ЭФИРА</div><div class="sub">ЗАБЫТЫЙ МИР · ГЛАВА I</div></div><div class="player"><div class="avatar"></div><div><div class="name">Элиана · Странница</div><div class="level">УРОВЕНЬ 04 · ЭФИРНЫЙ МАГ</div><div class="bars"><div class="bar"><i class="hp"></i></div><div class="bar"><i class="mp"></i></div></div></div></div><div class="currency">✦ <span id="gold">240</span>　◆ <span id="shards">0</span></div></div>
+<div id="top"><div><div class="brand">ЭХО ЭФИРА</div><div class="sub">ЗАБЫТЫЙ МИР · ГЛАВА I</div></div><div class="player"><div class="avatar"></div><div><div class="name">Элиана · Странница</div><div class="level">УРОВЕНЬ 04 · ЭФИРНЫЙ МАГ</div><div class="bars"><div class="bar"><i class="hp"></i></div><div class="bar"><i class="mp"></i></div><div class="resourceText"><span id="hpText">500 / 500 HP</span><span id="mpText">260 / 260 MP</span></div></div></div></div><div class="currency">✦ <span id="gold">240</span>　◆ <span id="shards">0</span></div></div>
+<div id="miniMap" role="button" tabindex="0" aria-label="Открыть карту" onclick="openPanel('map')"><div class="miniHead"><span>ДОЛИНА ЭХА</span><b>⌖</b></div><canvas id="miniCanvas" width="160" height="160"></canvas><div class="miniFoot"><i></i> Вы здесь</div></div>
 <div id="leftInfo"><div class="quest"><div class="eyebrow">АКТИВНОЕ ЗАДАНИЕ</div><b id="questTitle">Шёпот древних</b><p id="questDesc">Найди эфирные осколки в долине и раскрой тайну руин.</p><div class="progress"><i id="questBar"></i></div><p style="margin-top:6px" id="questCount">Осколки: 0 / 3</p></div></div>
 <div id="targetHUD" aria-live="polite"><div id="targetTop"><span id="targetName">Существо</span><span id="targetDistance"></span></div><div id="targetTrack"><i id="targetHealth"></i></div></div><div id="combatReadout" aria-live="polite">ЭФИРНЫЙ УДАР</div>
 <div id="right"><button class="round" onclick="openPanel('map')">⌖</button><button class="round" onclick="openPanel('bestiary')">☷</button><button class="round" onclick="openPanel('quests')">☷</button><button class="round" onclick="openPanel('character')">♙</button></div>
@@ -539,7 +551,7 @@ function refreshTargetHUD(now){
  document.querySelector('#targetDistance').textContent=Math.round(hero.position.distanceTo(target.group.position))+' м';
  document.querySelector('#targetHealth').style.width=Math.max(0,target.hp/target.maxHp*100)+'%';
 }
-function updateHUD(){document.querySelector('#gold').textContent=goldCount;document.querySelector('.level').textContent='УРОВЕНЬ '+playerLevel+' · ЭФИРНЫЙ МАГ';document.querySelector('.hp').style.width=(heroHP/maxHeroHP()*100)+'%';document.querySelector('.mp').style.width=(heroMP/maxHeroMP()*100)+'%';document.querySelector('#shards').textContent=collected.size;document.querySelector('#questCount').textContent=`Осколки: ${collected.size} / 3`;document.querySelector('#questBar').style.width=(collected.size/3*100)+'%';document.querySelector('#questTitle').textContent=collected.size===3?'Пробуди древнего стража': 'Шёпот древних';document.querySelector('#questDesc').textContent=collected.size===3?'Страж пробудился у древних руин. Одолей его.':'Найди три эфирных осколка в долине.';bossBar.style.display=collected.size===3&&!defeated?'block':'none';if(document.querySelector('#bossFill'))document.querySelector('#bossFill').style.width=bossHP+'%'}
+function updateHUD(){document.querySelector('#hpText').textContent=Math.ceil(heroHP)+' / '+maxHeroHP()+' HP';document.querySelector('#mpText').textContent=Math.ceil(heroMP)+' / '+maxHeroMP()+' MP';document.querySelector('#gold').textContent=goldCount;document.querySelector('.level').textContent='УРОВЕНЬ '+playerLevel+' · ЭФИРНЫЙ МАГ';document.querySelector('.hp').style.width=(heroHP/maxHeroHP()*100)+'%';document.querySelector('.mp').style.width=(heroMP/maxHeroMP()*100)+'%';document.querySelector('#shards').textContent=collected.size;document.querySelector('#questCount').textContent=`Осколки: ${collected.size} / 3`;document.querySelector('#questBar').style.width=(collected.size/3*100)+'%';document.querySelector('#questTitle').textContent=collected.size===3?'Пробуди древнего стража': 'Шёпот древних';document.querySelector('#questDesc').textContent=collected.size===3?'Страж пробудился у древних руин. Одолей его.':'Найди три эфирных осколка в долине.';bossBar.style.display=collected.size===3&&!defeated?'block':'none';if(document.querySelector('#bossFill'))document.querySelector('#bossFill').style.width=bossHP+'%'}
 function save(){try{localStorage.setItem('echoShards',JSON.stringify([...collected]));localStorage.setItem('echoGold',goldCount);localStorage.setItem('echoBoss',defeated?'1':'0');localStorage.setItem('echoInventory',JSON.stringify(inventory));localStorage.setItem('echoSkills',JSON.stringify(skillLevels));localStorage.setItem('echoSkillPoints',skillPoints);localStorage.setItem('echoHP',heroHP);localStorage.setItem('echoMP',heroMP);localStorage.setItem('echoLevel',playerLevel);localStorage.setItem('echoXP',playerXP);localStorage.setItem('echoCreatures',JSON.stringify([...defeatedCreatures]));localStorage.setItem('echoCreatureKills',creatureKills);localStorage.setItem('echoSaveTime',Date.now());updateHUD()}catch(error){console.warn('Echo save failed',error);toast('Не удалось сохранить прогресс · проверь память браузера')}}
 function attack(){
  if(combatState.mode!=='idle'||combatState.cooldown>0)return;
@@ -598,6 +610,20 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{keyState[e.code]=false});
 window.addEventListener('blur',()=>{Object.keys(keyState).forEach(k=>keyState[k]=false)});
 renderer.domElement.addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*1.15,8,19)},{passive:true});
+let miniMapLast=0;
+function drawMiniMap(now){
+ if(now-miniMapLast<180)return;miniMapLast=now;
+ const canvas=document.querySelector('#miniCanvas');if(!canvas)return;
+ const ctx=canvas.getContext('2d');const w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='rgba(25,48,48,.78)';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='rgba(215,208,160,.18)';ctx.lineWidth=1;
+ for(let i=20;i<w;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(w,i);ctx.stroke()}
+ const scale=2.05,cx=w/2,cy=h/2;
+ ctx.fillStyle='#d7c28b';ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ for(const c of creatures){if(!c.alive)continue;const dx=(c.group.position.x-hero.position.x)*scale,dy=(c.group.position.z-hero.position.z)*scale;if(Math.abs(dx)>w/2||Math.abs(dy)>h/2)continue;ctx.fillStyle=c.type==='boss'?'#e99b75':c.type==='crystal'?'#c6a5ff':'#e6d6a4';ctx.beginPath();ctx.arc(cx+dx,cy+dy,c.type==='boss'?4:2.7,0,Math.PI*2);ctx.fill()}
+ for(const sh of shards){if(!sh.visible)continue;const dx=(sh.position.x-hero.position.x)*scale,dy=(sh.position.z-hero.position.z)*scale;if(Math.abs(dx)>w/2||Math.abs(dy)>h/2)continue;ctx.fillStyle='#78e3ee';ctx.fillRect(cx+dx-2,cy+dy-2,4,4)}
+ ctx.strokeStyle='rgba(240,220,160,.65)';ctx.strokeRect(1,1,w-2,h-2);
+}
 function animate(t){if(document.hidden)return;requestAnimationFrame(animate);let dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
 const keyX=(keyState.KeyD||keyState.ArrowRight?1:0)-(keyState.KeyA||keyState.ArrowLeft?1:0);const keyZ=(keyState.KeyS||keyState.ArrowDown?1:0)-(keyState.KeyW||keyState.ArrowUp?1:0);const inputX=THREE.MathUtils.clamp(move.x+keyX,-1,1),inputZ=THREE.MathUtils.clamp(move.z+keyZ,-1,1);let forward=new THREE.Vector3(-Math.sin(cameraAngle),0,-Math.cos(cameraAngle));let right=new THREE.Vector3(-forward.z,0,forward.x);let dir=forward.multiplyScalar(-inputZ).add(right.multiplyScalar(inputX));if(dir.length()>1)dir.normalize();hero.position.addScaledVector(dir,dt*7);if(combatState.dodgeTime>0)hero.position.addScaledVector(combatState.dodgeDir,dt*19);hero.position.x=THREE.MathUtils.clamp(hero.position.x,-245,245);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-245,245);hero.position.y=terrainHeight(hero.position.x,hero.position.z)+.015;const moving=dir.length()>.02;const phase=t*.009;const stride=moving?Math.sin(phase)*.58:0;leftLegPivot.rotation.x=stride;rightLegPivot.rotation.x=-stride;leftArmPivot.rotation.x=-stride*.72;rightArmPivot.rotation.x=stride*.72;torso.position.y=1.05+(moving?Math.abs(Math.sin(phase))*.035:Math.sin(t*.0018)*.012);torso.rotation.z=moving?THREE.MathUtils.clamp(-move.x*.07,-.09,.09):0;head.rotation.z=moving?Math.sin(phase*.5)*.025:Math.sin(t*.0012)*.018;cape.rotation.x=-.12+(moving?Math.sin(phase)*.12:Math.sin(t*.002)*.025);if(moving&&combatState.mode==='idle'){hero.rotation.y=Math.atan2(dir.x,dir.z)}
 updateCombatAnimation(dt);if(combatState.hitTime>0){torso.rotation.x=.12;leftArmPivot.rotation.z=-.18;rightArmPivot.rotation.z=.18}
@@ -634,6 +660,6 @@ if(!defeated&&enemy.visible){enemy.rotation.y=Math.sin(t*.0006)*.18;if(collected
   if(Math.hypot(dx,dz)>1){c.group.position.x+=dx*dt*.22;c.group.position.z+=dz*dt*.22}
  }
 }
-updateVisualFX(dt);refreshTargetHUD(t);renderer.render(scene,camera)}
+updateVisualFX(dt);refreshTargetHUD(t);drawMiniMap(t);renderer.render(scene,camera)}
 animate(0);const echoAutoSave=setInterval(()=>{if(!document.hidden)save()},30000);document.addEventListener('visibilitychange',()=>{if(document.hidden){save()}else{animate(performance.now())}});window.addEventListener('pagehide',save);window.__echoGameStarted=true;clearTimeout(window.__echoBootTimer);document.querySelector('#modelStatus').textContent='3D-сцена запущена';setTimeout(()=>{const el=document.querySelector('#modelStatus');if(el)el.style.display='none'},3200);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
