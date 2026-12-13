@@ -153,82 +153,102 @@ for(let i=0;i<190;i++){const x=(Math.random()-.5)*430,z=(Math.random()-.5)*430;i
 rocks.count=rockCount;rocks.castShadow=true;rocks.receiveShadow=true;scene.add(rocks);
 // Licensed ready-made world assets: Kenney Nature Kit + Fantasy Town Kit (CC0 1.0).
 // Loaded progressively; if the asset host is unavailable, the original scene remains playable.
+// Verified CC0 environment models from Kenney, mirrored in a public GitHub repository.
+// The URLs below are exact files listed in that repository's README and tree.
 async function loadKenneyWorldAssets(){
-  const assetRoot='https://raw.githubusercontent.com/Hidencod/tge-assets/main/';
+  const root='https://cdn.jsdelivr.net/gh/syuhei176/ai-game-assets@v1/models/environment/';
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();
-  const cache=new Map();
-  async function getModel(path){
-    if(!cache.has(path)) cache.set(path,loader.loadAsync(assetRoot+path).then(g=>g.scene).catch(err=>{console.warn('Asset unavailable:',path,err);return null}));
-    return cache.get(path);
-  }
-  const paths={
-    oak:'packs/nature-kit/tree-oak.glb',
-    pine:'packs/nature-kit/tree-pinetalla-detailed.glb',
-    pineRound:'packs/nature-kit/tree-pinerounda.glb',
-    bush:'packs/nature-kit/plant-bushdetailed.glb',
-    flower:'packs/nature-kit/flower-purplea.glb',
-    flowerGold:'packs/nature-kit/flower-yellowa.glb',
-    rock:'packs/nature-kit/rock-largea.glb',
-    fountain:'packs/fantasy-town-kit/fountain-round.glb',
-    stallGreen:'packs/fantasy-town-kit/stall-green.glb',
-    stallRed:'packs/fantasy-town-kit/stall-red.glb',
-    lantern:'packs/fantasy-town-kit/lantern.glb',
-    banner:'packs/fantasy-town-kit/banner-green.glb',
-    cart:'packs/fantasy-town-kit/cart.glb',
-    hedge:'packs/fantasy-town-kit/hedge-large.glb'
+  const files={
+    oak:'tree_oak.glb',
+    pine:'tree_pine.glb',
+    palm:'tree_palm.glb',
+    rockLarge:'rock_large.glb',
+    rockMedium:'rock_medium.glb',
+    rockSmall:'rock_small.glb',
+    tower:'building_tower.glb'
   };
-  const entries=await Promise.all(Object.entries(paths).map(async ([k,p])=>[k,await getModel(p)]));
-  const models=Object.fromEntries(entries);
-  function place(source,x,z,scale=1,rotation=0){
+  const loaded={};
+  let finished=0;
+  const jobs=Object.entries(files).map(async ([name,file])=>{
+    try{
+      const gltf=await loader.loadAsync(root+file);
+      loaded[name]=gltf.scene;
+    }catch(error){
+      console.warn('CC0 model unavailable:',file,error);
+      loaded[name]=null;
+    }finally{
+      finished++;
+      status.textContent='Загрузка моделей мира · '+finished+'/'+Object.keys(files).length;
+    }
+  });
+  await Promise.all(jobs);
+  const treeModels=[loaded.oak,loaded.pine,loaded.palm].filter(Boolean);
+  function placeModel(source,x,z,targetHeight,rotation=0){
     if(!source)return null;
-    const o=source.clone(true);o.scale.setScalar(scale);o.rotation.y=rotation;o.position.set(x,0,z);o.updateMatrixWorld(true);
-    const bounds=new THREE.Box3().setFromObject(o);
-    o.position.y=terrainHeight(x,z)-bounds.min.y;
-    o.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;if(n.material){n.material.side=THREE.FrontSide}}});
-    scene.add(o);return o;
+    const object=source.clone(true);
+    object.rotation.y=rotation;
+    object.scale.setScalar(1);
+    object.updateMatrixWorld(true);
+    let bounds=new THREE.Box3().setFromObject(object);
+    let size=bounds.getSize(new THREE.Vector3());
+    if(!Number.isFinite(size.y)||size.y<.01)return null;
+    object.scale.setScalar(targetHeight/size.y);
+    object.updateMatrixWorld(true);
+    bounds=new THREE.Box3().setFromObject(object);
+    const centerX=(bounds.min.x+bounds.max.x)*.5;
+    const centerZ=(bounds.min.z+bounds.max.z)*.5;
+    object.position.set(x-centerX,terrainHeight(x,z)-bounds.min.y,z-centerZ);
+    object.traverse(node=>{
+      if(node.isMesh){
+        node.castShadow=false;
+        node.receiveShadow=true;
+        if(node.material){
+          node.material.side=THREE.FrontSide;
+          if(node.material.map)node.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+        }
+      }
+    });
+    scene.add(object);
+    return object;
   }
-  const treeModels=[models.oak,models.pine,models.pineRound].filter(Boolean);
   if(treeModels.length){
-    trunkInstances.visible=false;crownInstances.visible=false;crown2Instances.visible=false;
-    for(let i=0;i<88;i++){
+    trunkInstances.visible=false;
+    crownInstances.visible=false;
+    crown2Instances.visible=false;
+    let placed=0,attempt=0;
+    while(placed<92&&attempt<420){
+      attempt++;
       const x=(Math.random()-.5)*430,z=(Math.random()-.5)*430,r=Math.hypot(x,z);
       if(r<31||r>210||(Math.abs(x)<22&&Math.abs(z)<30)||(Math.abs(x-92)<27&&Math.abs(z-68)<27))continue;
-      place(treeModels[i%treeModels.length],x,z,.82+Math.random()*.55,Math.random()*Math.PI*2);
+      const model=treeModels[(placed+attempt)%treeModels.length];
+      if(placeModel(model,x,z,6.2+Math.random()*3.8,Math.random()*Math.PI*2))placed++;
     }
   }
-  if(models.bush)for(let i=0;i<42;i++){
-    const a=Math.random()*Math.PI*2,r=25+Math.random()*175,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    if(Math.hypot(x,z)<32)continue;
-    place(models.bush,x,z,.55+Math.random()*.75,Math.random()*Math.PI*2);
+  const rockModels=[loaded.rockLarge,loaded.rockMedium,loaded.rockSmall].filter(Boolean);
+  if(rockModels.length){
+    for(let i=0;i<36;i++){
+      const angle=Math.random()*Math.PI*2,r=38+Math.random()*165;
+      const x=Math.cos(angle)*r,z=Math.sin(angle)*r;
+      placeModel(rockModels[i%rockModels.length],x,z,.8+Math.random()*2.2,Math.random()*Math.PI*2);
+    }
   }
-  if(models.flower||models.flowerGold)for(let i=0;i<58;i++){
-    const a=Math.random()*Math.PI*2,r=20+Math.random()*150,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    const model=i%2?models.flower:models.flowerGold;
-    if(model)place(model,x,z,.7+Math.random()*.65,Math.random()*Math.PI*2);
+  if(loaded.tower){
+    placeModel(loaded.tower,68,148,15,Math.PI*.15);
   }
-  if(models.rock)for(let i=0;i<22;i++){
-    const a=Math.random()*Math.PI*2,r=55+Math.random()*155,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    place(models.rock,x,z,.45+Math.random()*.75,Math.random()*Math.PI*2);
-  }
-  // A small furnished market square beside the sanctuary.
-  place(models.fountain,34,24,1.35,0);
-  place(models.stallGreen,23,38,1.35,-.35);
-  place(models.stallRed,45,38,1.35,.35);
-  place(models.cart,53,24,1.15,-.6);
-  place(models.lantern,21,24,1.2,0);
-  place(models.lantern,48,24,1.2,0);
-  place(models.banner,34,43,1.25,Math.PI);
-  if(models.hedge){
-    place(models.hedge,20,48,1.1,0);place(models.hedge,48,48,1.1,0);
-  }
-  const loaded=Object.values(models).filter(Boolean).length;
-  status.textContent='Мир обновлён: загружены готовые 3D-ассеты ('+loaded+'/'+Object.keys(paths).length+')';
-  status.style.display='block';status.style.borderColor='#9fd5a4';
-  setTimeout(()=>{if(status.textContent.startsWith('Мир обновлён'))status.style.display='none'},4200);
+  const total=Object.values(loaded).filter(Boolean).length;
+  status.textContent=total
+    ? 'Загружены настоящие модели окружения · '+total+'/'+Object.keys(files).length
+    : 'Не удалось загрузить внешние модели · включён встроенный мир';
+  status.style.display='block';
+  status.style.borderColor=total?'#9fd5a4':'#e58b8b';
+  setTimeout(()=>{if(status&&status.parentNode)status.style.display='none'},5200);
 }
-loadKenneyWorldAssets().catch(error=>console.warn('Ready-made world assets could not be loaded; fallback scene retained.',error));
-
+loadKenneyWorldAssets().catch(error=>{
+  console.warn('CC0 environment loading failed; procedural world remains active.',error);
+  status.textContent='Модели недоступны · работает резервное окружение';
+  status.style.display='block';
+});
 // Winding river with a broad lake in the western lowlands.
 const riverMat=new THREE.MeshStandardMaterial({color:0x438fa6,roughness:.2,metalness:.18,transparent:true,opacity:.88});
 for(let i=0;i<34;i++){const z=-155+i*9,x=28+Math.sin(i*.22)*17;const seg=worldMesh(new THREE.BoxGeometry(7,.16,11),riverMat,x,terrainHeight(x,z)+.08,z);seg.rotation.y=Math.sin(i*.22)*-.22}
@@ -263,7 +283,7 @@ worldMesh(new THREE.TorusGeometry(18,.75,8,48),gold,68,terrainHeight(68,148)+9,1
 // Hero group
 const hero=new THREE.Group();scene.add(hero);hero.position.set(0,terrainHeight(0,13)+.015,13);
 // Self-contained upgraded fantasy heroine. No external model request.
-const character=new THREE.Group();hero.add(character);
+const character=new THREE.Group();hero.add(character);character.position.y=1.12; // Keep the full boot soles above the terrain surface.
 const matHair=mat(0x211c2b),matHairHi=mat(0x51405e),matCloth=mat(0x263c58),matClothHi=mat(0x496b88),matSkirt=mat(0x70405f),matLeather=mat(0x382b2b),matGold=mat(0xd8b66d,.42,.3),matSkin=skin,matGem=mat(0x6ad9e8,.2,.4);
 function childMesh(parent,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const torso=new THREE.Group();torso.position.y=1.05;character.add(torso);
