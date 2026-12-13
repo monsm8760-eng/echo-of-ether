@@ -16,16 +16,22 @@ jobs:
           python3 - <<'PY'
           import pathlib, re, subprocess
           html = pathlib.Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.I)
-          if not scripts:
-              raise SystemExit("No embedded scripts found")
-          for index, source in enumerate(scripts):
+          scripts = re.findall(r"<script([^>]*)>([\s\S]*?)</script>", html, re.I)
+          checked = 0
+          for attrs, source in scripts:
+              if re.search(r"\bsrc\s*=", attrs, re.I):
+                  continue
+              if re.search(r"type\s*=\s*['\"]?(?:importmap|application/json)", attrs, re.I):
+                  continue
               if not source.strip():
                   continue
-              path = pathlib.Path(f"/tmp/echo-script-{index}.mjs")
+              path = pathlib.Path(f"/tmp/echo-script-{checked}.mjs")
               path.write_text(source, encoding="utf-8")
               subprocess.run(["node", "--check", str(path)], check=True)
-          print(f"Syntax OK: {len(scripts)} embedded script blocks")
+              checked += 1
+          if not checked:
+              raise SystemExit("No inline JavaScript scripts found")
+          print(f"Syntax OK: {checked} inline JavaScript blocks")
           PY
       - name: Check bundled Three.js engine
         run: test -s three.module.js
