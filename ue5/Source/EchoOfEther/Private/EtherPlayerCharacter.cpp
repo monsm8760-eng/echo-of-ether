@@ -1,5 +1,6 @@
 #include "EtherPlayerCharacter.h"
 #include "RPGAttributeComponent.h"
+#include "RPGCombatComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -32,6 +33,7 @@ AEtherPlayerCharacter::AEtherPlayerCharacter()
     FollowCamera->bUsePawnControlRotation = false;
 
     Attributes = CreateDefaultSubobject<URPGAttributeComponent>(TEXT("RPGAttributes"));
+    Combat = CreateDefaultSubobject<URPGCombatComponent>(TEXT("RPGCombat"));
 }
 
 void AEtherPlayerCharacter::BeginPlay()
@@ -49,6 +51,14 @@ void AEtherPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
     PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &AEtherPlayerCharacter::MoveRight);
     PlayerInputComponent->BindAxis(TEXT("Turn"), this, &AEtherPlayerCharacter::TurnCamera);
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AEtherPlayerCharacter::LookCamera);
+    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
+    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+    if (Combat)
+    {
+        PlayerInputComponent->BindAction(TEXT("BasicAttack"), IE_Pressed, Combat, &URPGCombatComponent::BasicAttack);
+        PlayerInputComponent->BindAction(TEXT("EtherSkill"), IE_Pressed, Combat, &URPGCombatComponent::EtherSkill);
+        PlayerInputComponent->BindAction(TEXT("Dodge"), IE_Pressed, Combat, &URPGCombatComponent::Dodge);
+    }
 }
 
 void AEtherPlayerCharacter::MoveForward(float Value)
