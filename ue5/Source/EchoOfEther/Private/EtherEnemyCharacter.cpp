@@ -1,6 +1,7 @@
 #include "EtherEnemyCharacter.h"
 #include "RPGAttributeComponent.h"
 #include "EtherPlayerCharacter.h"
+#include "RPGQuestComponent.h"
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -80,6 +81,8 @@ float AEtherEnemyCharacter::TakeDamage(float DamageAmount, FDamageEvent const& D
             Cast<AEtherPlayerCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0)))
         {
             if (Player->Attributes) Player->Attributes->AddExperience(ExperienceReward);
+            if (Player->QuestLog) Player->QuestLog->RegisterEnemyDefeated(EnemyType);
+            Player->SaveProgress();
         }
 
         SetLifeSpan(2.0f);
